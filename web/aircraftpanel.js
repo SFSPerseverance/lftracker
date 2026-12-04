@@ -69,6 +69,10 @@ function createAircraftPanel() {
 
   panel.appendChild(typeRow);
 
+  const telemetry = document.createElement('dl');
+  telemetry.id = 'flight-telemetry';
+  panel.appendChild(telemetry);
+
   // Close button (X in top right of panel)
   const closeButton = document.createElement('button');
   closeButton.id = 'aircraft-panel-close';
@@ -228,112 +232,99 @@ async function getAircraftImage(icao, livery) {
   }
 }
 
-// Function to extract userId from aircraft.id
-function extractUserId(aircraftId) {
-  if (!aircraftId) return null;
-  const parts = aircraftId.split('&@');
-  return parts[0] || null;
-}
+const formatFlightNumber = (value, fractionDigits = 0) =>
+  typeof value === 'number' && Number.isFinite(value)
+    ? value.toLocaleString(undefined, { maximumFractionDigits: fractionDigits })
+    : '';
 
-// Show aircraft details in the panel
+window.refreshFlightTelemetry = function (aircraft) {
+  const panel = document.getElementById('aircraft-panel');
+  if (!panel) return;
+  const model = getGameAircraft(aircraft);
+  const icao = aircraft.icao || model?.icao;
+  const livery = getGameLivery(aircraft, model);
+  const baseCallsign = (aircraft.callsign || '').split('-')[0].toUpperCase();
+  const coordinates = [aircraft.latitude, aircraft.longitude].map(value => formatFlightNumber(value, 3));
+  const heading = Number.isFinite(aircraft.heading) ? formatFlightNumber(aircraft.heading) + '°' : '';
+  const fallbackName = [aircraft.airframe, aircraft.subtype].filter(Boolean).join('');
+  const typeName = model?.name || aircraft.aircraft_type || fallbackName || 'Unknown aircraft';
+
+  panel.querySelector('#aircraft-callsign').textContent = aircraft.callsign || 'Unknown callsign';
+  panel.querySelector('#aircraft-type').textContent = icao ? typeName + ' · ' + icao : typeName;
+  panel.querySelector('#aircraft-airline').textContent = callsignToAirline[baseCallsign] || '';
+  const rows = [
+    ['Livery', livery],
+    ['Altitude', formatFlightNumber(aircraft.altitude)],
+    ['Speed', formatFlightNumber(aircraft.speed)],
+    ['Heading', heading],
+    ['Position', coordinates.every(Boolean) ? coordinates.join(', ') : ''],
+    ['Departure', aircraft.departure || aircraft.origin],
+    ['Arrival', aircraft.arrival || aircraft.destination],
+  ];
+
+  const telemetry = panel.querySelector('#flight-telemetry');
+  const signature = JSON.stringify(rows);
+  if (telemetry.dataset.values === signature) return;
+  telemetry.dataset.values = signature;
+  telemetry.replaceChildren();
+  for (const [label, value] of rows) {
+    if (!value) continue;
+    const row = document.createElement('div');
+    const term = document.createElement('dt');
+    const detail = document.createElement('dd');
+    term.textContent = label;
+    detail.textContent = value;
+    row.append(term, detail);
+    telemetry.append(row);
+  }
+  telemetry.hidden = telemetry.childElementCount === 0;
+};
+
 window.showAircraftDetails = async function (aircraft) {
   closeAircraftPanel();
   const url = new URL(location.href);
   url.searchParams.set('aircraft', aircraft.id);
   history.pushState({ aircraft: aircraft.id }, '', url.toString());
   window.selectedAircraft = aircraft;
-
-  const aircraftId = aircraft.id || aircraft.callsign;
-  const marker = document.querySelector(`[data-aircraft-id="${aircraftId}"]`);
-  if (marker) {
-    const icon = marker.querySelector('path');
-    if (icon) {
-      icon.setAttribute('fill', 'rgb(230, 77, 46)');
-    }
-  }
+  aircraftMarkers.get(aircraft.id)?.icon.setAttribute('fill', 'rgb(230, 77, 46)');
 
   const panel = createAircraftPanel();
-
-  // Update callsign
-  const callsignEl = document.getElementById('aircraft-callsign');
-  callsignEl.textContent = aircraft.callsign || 'Unknown';
-
-  const userId = aircraft.pilot;
-  let username = 'Unknown Player';
-
-  if (userId) {
-    // Fetch username
-    const fetchedUsername = await getRobloxUsername(userId);
-    if (fetchedUsername) {
-      username = fetchedUsername;
-    }
-  }
-
-  const pilotEl = document.getElementById('aircraft-pilot');
-  pilotEl.textContent = username || 'Unknown';
-
-  // Update image container with loading state
-  const imageContainer = document.getElementById('aircraft-image-container');
-  imageContainer.innerHTML = '<div style="color: rgba(255,255,255,0.5);">Loading image...</div>';
-
-  // Fetch aircraft image from Supabase
-  const icao = aircraft.icao || 'UNKN';
-  const baseCallsign = (aircraft.callsign || '').split('-')[0].toUpperCase();
-  const livery = (aircraft.airline || 'GENERIC').toUpperCase(); // Use airline as livery, or adjust based on your data structure
-
-  const imageData = await getAircraftImage(icao, livery);
-
-  // Clear loading state
-  imageContainer.innerHTML = '';
-
-  if (imageData && imageData.url) {
-    const img = document.createElement('img');
-    img.src = imageData.url;
-    img.alt = `${icao} - ${livery}`;
-    img.style.width = '100%';
-    img.style.height = '100%';
-    img.style.objectFit = 'cover';
-
-    img.onerror = () => {
-      imageContainer.innerHTML = '<div>Image failed to load</div>';
-    };
-
-    imageContainer.appendChild(img);
-
-    // ADD THIS: Display uploader name
-    if (imageData.uploaderId) {
-      const uploaderText = document.createElement('div');
-      uploaderText.textContent = `Photo by ${imageData.uploaderId}`;
-      uploaderText.style.cssText = `
-      position: absolute;
-      bottom: 8px;
-      left: 8px;
-      font-size: 9px;
-      color: rgba(255,255,255,0.85);
-      background: rgba(0,0,0,0.6);
-      padding: 4px 8px;
-      border-radius: 4px;
-      font-family: 'Press Start 2P', monospace;
-    `;
-      imageContainer.style.position = 'relative';
-      imageContainer.appendChild(uploaderText);
-    }
-  }
-
-  // Update aircraft type
-  const typeEl = document.getElementById('aircraft-type');
-  const rest = (aircraft.airframe || '') + (aircraft.subtype || '');
-
-  const airlineEl = document.getElementById('aircraft-airline');
-  const airline = callsignToAirline[baseCallsign] || 'Private / Unknown';
-  const prefix = 'Operated by:';
-
-  typeEl.innerHTML = `\n    <div class="type-text">${rest || 'Unknown'}</div>\n    <div class="type-badge"><span class="icao-badge">${icao}</span></div>\n  `;
-
-  airlineEl.innerHTML = `\n    <div class="operator-text">${prefix}</div>\n    <div class="operator-badge"><span class="icao-badge">${airline}</span></div>\n  `;
-
-  // Slide panel in by toggling the class (CSS handles offsets)
+  const imageContainer = panel.querySelector('#aircraft-image-container');
+  const pilotEl = panel.querySelector('#aircraft-pilot');
+  pilotEl.textContent = aircraft.pilot ? 'Pilot ' + aircraft.pilot : 'Unknown pilot';
+  imageContainer.textContent = 'Loading image…';
+  refreshFlightTelemetry(aircraft);
   panel.classList.add('open');
+
+  const model = getGameAircraft(aircraft);
+  const icao = aircraft.icao || model?.icao;
+  const livery = String(aircraft.livery || aircraft.airline || 'GENERIC').toUpperCase();
+  await Promise.all([
+    (async () => {
+      const username = aircraft.pilot ? await getRobloxUsername(aircraft.pilot) : null;
+      if (username && window.selectedAircraft === aircraft) pilotEl.textContent = username;
+    })(),
+    (async () => {
+      const image = icao ? await getAircraftImage(icao, livery) : null;
+      if (window.selectedAircraft !== aircraft) return;
+
+      imageContainer.textContent = image?.url ? '' : 'No image available';
+      if (!image?.url) return;
+      const photo = document.createElement('img');
+      photo.alt = icao + ' · ' + (getGameLivery(aircraft, model) || livery);
+      photo.onerror = () => {
+        if (window.selectedAircraft === aircraft) imageContainer.textContent = 'Image failed to load';
+      };
+      photo.src = image.url;
+      imageContainer.append(photo);
+      if (image.uploaderId) {
+        const credit = document.createElement('div');
+        credit.className = 'aircraft-photo-credit';
+        credit.textContent = 'Photo by ' + image.uploaderId;
+        imageContainer.append(credit);
+      }
+    })()
+  ]);
 };
 
 // Close the aircraft panel
@@ -343,14 +334,8 @@ window.closeAircraftPanel = function () {
     panel.classList.remove('open');
   }
   if (window.selectedAircraft) {
-    const aircraftId = window.selectedAircraft.id || window.selectedAircraft.callsign;
-    const marker = document.querySelector(`[data-aircraft-id="${aircraftId}"]`);
-    if (marker) {
-      const icon = marker.querySelector('path');
-      if (icon) {
-        icon.setAttribute('fill', 'rgb(255, 170, 0)');
-      }
-    }
+    const marker = aircraftMarkers.get(window.selectedAircraft.id);
+    marker?.icon.setAttribute('fill', 'rgb(255, 170, 0)');
   }
   const url = new URL(location.href);
   url.searchParams.delete('aircraft');
