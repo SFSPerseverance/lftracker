@@ -11,6 +11,8 @@
 const container = document.getElementById('map-container');
 const svgEl = document.getElementById('map-viewport');
 const airportLayer = document.getElementById('airport-layer');
+const flightTrailLayer = document.getElementById('flight-trails');
+const MAX_TRAIL_SEGMENTS = 120;
 let origVB = null;     // {x,y,w,h} original viewBox
 let curVB = null;      // current viewBox being displayed
 const MIN_SCALE = 1;   // cannot zoom out below default (scale = 1)
@@ -404,87 +406,126 @@ async function getPathFromSVG(url) {
     return path ? { d: path.getAttribute('d'), transform: path.getAttribute('transform') } : null;
 }
 
-const creatingMarkers = new Set();
+// Update an aircraft's displayed pose using elapsed time, independent of frame rate.
+function advanceAircraft(entry, now) {
+    const fraction = clamp((now - entry.startedAt) / entry.duration, 0, 1);
+    entry.state.x = entry.from.x + (entry.target.x - entry.from.x) * fraction;
+    entry.state.z = entry.from.z + (entry.target.z - entry.from.z) * fraction;
+    entry.state.heading = entry.from.heading + shortAngleDiff(entry.target.heading, entry.from.heading) * fraction;
+}
 
-// create or update an SVG plane marker (idempotent)
-async function upsertSVGPlane(aircraft) {
-    if (!svgEl) return;
-    const id = aircraft.id || aircraft.callsign || ('plane-' + Math.random().toString(36).slice(2, 8));
-    
+function trailBand(altitude) {
+    if (!Number.isFinite(altitude)) return 'unknown';
+    const feet = altitude / 0.3048;
+    if (feet < 5000) return 'low';
+    if (feet < 15000) return 'mid';
+    if (feet < 25000) return 'high';
+    return 'upper';
+}
+
+function updateTrailEndpoint(entry) {
+    if (!entry.liveTrail) return;
+    entry.liveTrail.setAttribute('x2', entry.state.x);
+    entry.liveTrail.setAttribute('y2', entry.state.z);
+}
+
+function startFlightSegment(entry, target, now) {
+    advanceAircraft(entry, now);
+    updateTrailEndpoint(entry);
+    entry.liveTrail = null;
+
+    entry.duration = clamp(now - entry.startedAt, 150, 3000);
+    entry.startedAt = now;
+    entry.from = { ...entry.state };
+    entry.target = target;
+
+    if (Math.hypot(target.x - entry.state.x, target.z - entry.state.z) < 0.01) return;
+
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('class', 'flight-trail-' + trailBand(target.altitude));
+    line.setAttribute('x1', entry.state.x);
+    line.setAttribute('y1', entry.state.z);
+    entry.trail.append(line);
+    if (entry.trail.childElementCount > MAX_TRAIL_SEGMENTS) entry.trail.firstElementChild.remove();
+    entry.liveTrail = line;
+    updateTrailEndpoint(entry);
+}
+
+function upsertSVGPlane(aircraft) {
+    if (!svgEl || !curVB) return;
+    const id = aircraft.id || aircraft.callsign;
     const world = getAircraftWorldPosition(aircraft);
-    if (!world || !curVB) return;
+    if (!id || !world) return;
+
     const position = gameWorldToSvg(world.x, world.z);
-    const target = { x: position.sx, z: position.sy, heading: aircraft.heading };
+    const now = performance.now();
+    let entry = aircraftMarkers.get(id);
+    const target = {
+        x: position.sx,
+        z: position.sy,
+        heading: Number.isFinite(aircraft.heading) ? aircraft.heading : (entry?.target.heading ?? 0),
+        altitude: aircraft.altitude
+    };
+
     if (String(window.selectedAircraft?.id) === id) window.refreshFlightTelemetry?.(aircraft);
 
-    let entry = aircraftMarkers.get(id);
-
-    if (!entry) {
-        // Check if already creating
-        if (creatingMarkers.has(id)) return;
-        creatingMarkers.add(id);
-        
-        // Create synchronously first, load path async after
-        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    if (entry) {
+        startFlightSegment(entry, target, now);
+        entry.lastTs = Date.now();
+        entry.raw = aircraft;
+    } else {
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const g = document.createElementNS(svgNS, 'g');
         g.setAttribute('data-aircraft-id', id);
         g.style.cursor = 'pointer';
 
-        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        const iconGroup = document.createElementNS(svgNS, 'g');
+        const icon = document.createElementNS(svgNS, 'path');
         icon.setAttribute('fill', 'rgb(255, 170, 0)');
         icon.setAttribute('stroke', '#000');
         icon.setAttribute('stroke-width', '12');
+        icon.setAttribute('d', 'M256 20 L390 440 L256 352 L122 440 Z');
+        iconGroup.append(icon);
 
-        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        label.setAttribute('x', '12');
-        label.setAttribute('y', '4');
-        label.setAttribute('font-size', '10');
-        label.setAttribute('font-family', 'Arial, sans-serif');
-        label.setAttribute('fill', '#ffffff');
-        label.setAttribute('visibility', 'hidden');
-        label.textContent = aircraft.callsign || id;
+        const label = document.createElementNS(svgNS, 'text');
+        label.setAttribute('class', 'aircraft-callsign-label');
+        label.setAttribute('y', '-22');
+        label.setAttribute('text-anchor', 'middle');
+        const title = document.createElementNS(svgNS, 'title');
+        g.append(title, iconGroup, label);
 
-        const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-        g.appendChild(title);
-        g.appendChild(icon);
-        g.appendChild(label);
-
-        g.addEventListener('click', (ev) => {
-            if (typeof showAircraftDetails === 'function') {
-                showAircraftDetails(aircraftMarkers.get(id).raw);
-            }
-            ev.stopPropagation();
+        g.addEventListener('click', (event) => {
+            const latest = aircraftMarkers.get(id)?.raw;
+            if (latest && typeof showAircraftDetails === 'function') showAircraftDetails(latest);
+            event.stopPropagation();
         });
 
-        svgEl.appendChild(g);
+        const trail = document.createElementNS(svgNS, 'g');
+        flightTrailLayer.append(trail);
+        svgEl.append(g);
 
         entry = {
-            g, icon, label,
-            state: { ...target, heading: target.heading || 0 },
-            target: { ...target, heading: target.heading || 0 },
-            title,
+            g, iconGroup, icon, label, title, trail,
+            state: { ...target },
+            from: { ...target },
+            target,
+            startedAt: now,
+            duration: 1000,
             lastTs: Date.now(),
             raw: aircraft
         };
         aircraftMarkers.set(id, entry);
-        creatingMarkers.delete(id);
-        
-        // Load icon path async AFTER marker is created
+
         const category = getAircraftCategory(aircraft.icao || getGameAircraft(aircraft)?.icao);
-        icon.setAttribute('d', 'M256 20 L390 440 L256 352 L122 440 Z');
         getPathFromSVG(getAircraftIcon(category)).then(pathData => {
             if (!pathData?.d) return;
             icon.setAttribute('d', pathData.d);
             if (pathData.transform) icon.setAttribute('transform', pathData.transform);
         }).catch(console.warn);
-    } else {
-        // Update existing
-        const newHeading = (typeof aircraft.heading === 'number' && !isNaN(aircraft.heading)) ? aircraft.heading : entry.target.heading;
-        entry.target = { ...target, heading: newHeading };
-        entry.lastTs = Date.now();
-        entry.raw = aircraft;
-        if (aircraft.callsign) entry.label.textContent = aircraft.callsign;
     }
+
     const model = getGameAircraft(aircraft);
+    entry.label.textContent = aircraft.callsign || '';
     entry.title.textContent = [aircraft.callsign, model?.name || aircraft.icao].filter(Boolean).join(' · ');
 }
 
@@ -505,27 +546,18 @@ function shortAngleDiff(target, current) {
 }
 
 // animation loop: smooth interpolation and place markers
-function aircraftRenderLoop() {
+function aircraftRenderLoop(now) {
     requestAnimationFrame(aircraftRenderLoop);
     if (!curVB || !svgEl.clientWidth) return;
 
-    const cssPixelToSvgUnit = curVB.w / svgEl.clientWidth;
-    aircraftMarkers.forEach((entry) => {
-        // smoothing factor
-        const t = 0.14;
-        entry.state.x += (entry.target.x - entry.state.x) * t;
-        entry.state.z += (entry.target.z - entry.state.z) * t;
-        entry.state.heading += (shortAngleDiff(entry.target.heading || 0, entry.state.heading || 0)) * t;
+    const markerScale = curVB.w / svgEl.clientWidth;
+    for (const entry of aircraftMarkers.values()) {
+        advanceAircraft(entry, now);
+        updateTrailEndpoint(entry);
+        entry.g.setAttribute('transform', `translate(${entry.state.x}, ${entry.state.z}) scale(${markerScale})`);
+        entry.iconGroup.setAttribute('transform', `rotate(${-entry.state.heading}) scale(0.0625) translate(-256, -256)`);
+    }
 
-        const coords = { sx: entry.state.x, sy: entry.state.z };
-        const iconScale = (32 * cssPixelToSvgUnit) / 512;
-
-        // apply transform: translate(sx,sy) rotate(heading) scale(iconScale)
-        const h = -(entry.state.heading || 0);
-        entry.g.setAttribute('transform', `translate(${coords.sx}, ${coords.sy}) rotate(${h}) scale(${iconScale}) translate(-256, -256)`);
-    });
-
-    // occasionally cleanup
     if (Math.random() < 0.01) cleanupStaleAircraft();
 }
 
@@ -634,6 +666,7 @@ function removeAircraftSVG(id) {
     const sid = String(id);
     const entry = aircraftMarkers.get(sid);
     if (entry && entry.g && entry.g.parentNode) entry.g.parentNode.removeChild(entry.g);
+    entry?.trail.remove();
     aircraftMarkers.delete(sid);
     // remove from store
     if (window.aircraftMap && window.aircraftMap.has(sid)) {
@@ -651,6 +684,7 @@ function clearAllAircraftSVG() {
         if (entry.g && entry.g.parentNode) entry.g.parentNode.removeChild(entry.g);
     });
     aircraftMarkers.clear();
+    flightTrailLayer.replaceChildren();
     // clear store
     if (window.aircraftMap) window.aircraftMap.clear();
     window.aircraftList = [];

@@ -35,9 +35,20 @@
   <div id="map-container" role="region" aria-label="Flight map">
     <svg id="map-viewport" viewBox="0 0 1231 1231">
       <image id="map-artwork" width="1231" height="1231" />
+      <g id="flight-trails" aria-hidden="true"></g>
       <g id="airport-layer" aria-label="Airports"></g>
     </svg>
   </div>
+
+  <aside class="trail-legend" aria-label="Flight trail altitude in feet">
+    <strong>Trail altitude (ft)</strong>
+    <ul>
+      <li class="flight-trail-low">Below 5k</li>
+      <li class="flight-trail-mid">5–15k</li>
+      <li class="flight-trail-high">15–25k</li>
+      <li class="flight-trail-upper">25k+</li>
+    </ul>
+  </aside>
 
   <aside id="airport-panel" aria-labelledby="airport-name" hidden>
     <h2 id="airport-name"></h2>

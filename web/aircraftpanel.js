@@ -242,9 +242,9 @@ function formatFlightPosition(aircraft) {
   if (!world) return '';
 
   // Use world origin as 0° N/E and normalize both axes over 50,000 studs.
-  const latitude = formatFlightNumber(Math.abs(world.x) * (90 / 50000), 3);
-  const longitude = formatFlightNumber(Math.abs(world.z) * (180 / 50000), 3);
-  return `${latitude}° ${world.x < 0 ? 'S' : 'N'}, ${longitude}° ${world.z > 0 ? 'W' : 'E'}`;
+  const latitude = formatFlightNumber(Math.abs(world.z) * (90 / 50000), 3);
+  const longitude = formatFlightNumber(Math.abs(world.x) * (180 / 50000), 3);
+  return `${latitude}° ${world.z < 0 ? 'S' : 'N'}, ${longitude}° ${world.x > 0 ? 'W' : 'E'}`;
 }
 
 window.refreshFlightTelemetry = function (aircraft) {
