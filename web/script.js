@@ -11,6 +11,10 @@
 const container = document.getElementById('map-container');
 const svgEl = document.getElementById('map-viewport');
 const airportLayer = document.getElementById('airport-layer');
+const buildingLayer = document.getElementById('building-layer');
+const buildingToggle = document.getElementById('show-buildings');
+const buildingPreferenceKey = 'lftracker.showBuildings';
+const buildingMinZoom = 3;
 let origVB = null;     // {x,y,w,h} original viewBox
 let curVB = null;      // current viewBox being displayed
 const MIN_SCALE = 1;   // cannot zoom out below default (scale = 1)
@@ -149,6 +153,7 @@ function initializeMap() {
     const { x, y, width, height } = svgEl.viewBox.baseVal;
     origVB = { x, y, w: width, h: height };
     enableAppearanceSettings();
+    installBuildingFootprints();
     installAirportMarkers();
     onResize();
     enableMapNavigation();
@@ -168,6 +173,7 @@ function setViewport(x, y, w, h) {
         w, h
     };
     svgEl.setAttribute('viewBox', `${curVB.x} ${curVB.y} ${w} ${h}`);
+    updateBuildingVisibility();
     const markerScale = w / svgEl.clientWidth;
     for (const marker of airportLayer.children) {
         marker.setAttribute('transform', `translate(${marker.dataset.x}, ${marker.dataset.y}) scale(${markerScale})`);
@@ -261,6 +267,39 @@ function gameWorldToSvg(x, z) {
         sx: origVB.x + origVB.w * (0.5 - (x - 8119.078) / mapSpan),
         sy: origVB.y + origVB.h * (0.5 - (z + 1485.646) / mapSpan)
     };
+}
+
+function updateBuildingVisibility() {
+    const visible = buildingToggle.checked && currentScale >= buildingMinZoom;
+    buildingLayer.setAttribute('visibility', visible ? 'visible' : 'hidden');
+}
+
+function installBuildingFootprints() {
+    const commands = [];
+    for (const footprint of gameBuildingFootprints) {
+        for (let i = 0; i < footprint.length; i += 2) {
+            const { sx, sy } = gameWorldToSvg(footprint[i], footprint[i + 1]);
+            commands.push(`${i === 0 ? 'M' : 'L'}${sx.toFixed(2)},${sy.toFixed(2)}`);
+        }
+        commands.push('Z');
+    }
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', commands.join(' '));
+    buildingLayer.append(path);
+
+    try {
+        buildingToggle.checked = localStorage.getItem(buildingPreferenceKey) !== 'false';
+    } catch {
+        // Keep the default checked when storage is unavailable.
+    }
+    buildingToggle.addEventListener('change', () => {
+        updateBuildingVisibility();
+        try {
+            localStorage.setItem(buildingPreferenceKey, String(buildingToggle.checked));
+        } catch {
+            // The chosen setting still applies for this visit.
+        }
+    });
 }
 
 function installAirportMarkers() {
