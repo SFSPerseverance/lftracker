@@ -272,3 +272,59 @@ body[data-appearance="terrain"] {
     border-bottom: 0;
     padding-bottom: 0;
 }
+
+.flight-trail-low { --trail-color: #69e2ff; }
+.flight-trail-mid { --trail-color: #7ef099; }
+.flight-trail-high { --trail-color: #ffcb6f; }
+.flight-trail-upper { --trail-color: #ff8fcb; }
+.flight-trail-unknown { --trail-color: #c9c4d2; }
+
+#flight-trails {
+    pointer-events: none;
+}
+
+#flight-trails line {
+    stroke: var(--trail-color);
+    stroke-width: 2px;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.aircraft-callsign-label {
+    fill: #fff3dc;
+    stroke: var(--console);
+    stroke-width: 3px;
+    paint-order: stroke;
+    font: bold 12px "Courier New", monospace;
+}
+
+.trail-legend {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    max-width: calc(100vw - 56px);
+    padding: 8px 12px;
+    background: var(--console);
+    color: var(--ink);
+    border: 1px solid var(--accent);
+    font-size: 0.8125rem;
+}
+
+.trail-legend ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.trail-legend li::before {
+    display: inline-block;
+    width: 10px;
+    height: 3px;
+    margin-right: 5px;
+    vertical-align: middle;
+    background: var(--trail-color);
+    content: "";
+}
