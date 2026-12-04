@@ -242,7 +242,7 @@ function enableMapNavigation() {
         container.addEventListener(type, event => pointers.delete(event.pointerId));
     }
     container.addEventListener('click', event => {
-        if (suppressClick && event.detail) event.stopPropagation();
+        if (suppressClick && event.detail && !event.target.closest('.airport-marker')) event.stopPropagation();
     }, true);
 }
 
@@ -272,15 +272,31 @@ function installAirportMarkers() {
         marker.dataset.y = sy;
         marker.setAttribute('class', 'airport-marker');
         marker.setAttribute('aria-label', airport.name);
+        marker.setAttribute('role', 'button');
+        marker.setAttribute('tabindex', '0');
+        marker.setAttribute('aria-controls', 'airport-panel');
+        marker.setAttribute('aria-expanded', 'false');
+        marker.addEventListener('click', () => showAirportDetails(airport, marker));
+        marker.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            showAirportDetails(airport, marker);
+        });
         const title = document.createElementNS(svgNS, 'title');
         title.textContent = airport.name;
+        const hitArea = document.createElementNS(svgNS, 'rect');
+        hitArea.setAttribute('class', 'airport-hit-area');
+        hitArea.setAttribute('x', '-10');
+        hitArea.setAttribute('y', '-22');
+        hitArea.setAttribute('width', '53');
+        hitArea.setAttribute('height', '44');
         const pin = document.createElementNS(svgNS, 'circle');
         pin.setAttribute('r', '4');
         const label = document.createElementNS(svgNS, 'text');
         label.setAttribute('x', '9');
         label.setAttribute('y', '4');
         label.textContent = airport.code;
-        marker.append(title, pin, label);
+        marker.append(title, hitArea, pin, label);
         airportLayer.append(marker);
     }
 }
@@ -384,11 +400,12 @@ window.addEventListener('popstate', (ev) => {
 
 async function getPathFromSVG(url) {
     const res = await fetch(url);
+    if (!res.ok) throw new Error('Aircraft icon could not load: ' + res.status);
     const text = await res.text();
     const parser = new DOMParser();
     const doc = parser.parseFromString(text, "image/svg+xml");
     const path = doc.querySelector('path');
-    return path ? path.getAttribute('d') : '';
+    return path ? { d: path.getAttribute('d'), transform: path.getAttribute('transform') } : null;
 }
 
 const creatingMarkers = new Set();
@@ -460,7 +477,9 @@ async function upsertSVGPlane(aircraft) {
         const category = getAircraftCategory(aircraft.icao || getGameAircraft(aircraft)?.icao);
         icon.setAttribute('d', 'M256 20 L390 440 L256 352 L122 440 Z');
         getPathFromSVG(getAircraftIcon(category)).then(pathData => {
-            if (pathData) icon.setAttribute('d', pathData);
+            if (!pathData?.d) return;
+            icon.setAttribute('d', pathData.d);
+            if (pathData.transform) icon.setAttribute('transform', pathData.transform);
         }).catch(console.warn);
     } else {
         // Update existing
@@ -477,21 +496,9 @@ async function upsertSVGPlane(aircraft) {
 // Remove stale markers older than threshold
 function cleanupStaleAircraft() {
     const now = Date.now();
-    const stale = [];
-    if (!curVB || !svgEl.clientWidth) {
-        requestAnimationFrame(aircraftRenderLoop);
-        return;
+    for (const [id, entry] of aircraftMarkers) {
+        if (now - entry.lastTs > 30 * 1000) removeAircraftSVG(id);
     }
-    const cssPixelToSvgUnit = curVB.w / svgEl.clientWidth;
-    aircraftMarkers.forEach((entry) => {
-        if (now - entry.lastTs > 30 * 1000) stale.push(id);
-    });
-    stale.forEach(id => {
-        const entry = aircraftMarkers.get(id);
-        aircraftMarkers.delete(id); // Delete from Map FIRST
-if (entry && entry.g && entry.g.parentNode) entry.g.parentNode.removeChild(entry.g);
-        aircraftMarkers.delete(id);
-    });
 }
 
 // helper to compute shortest angle difference in degrees
@@ -504,7 +511,11 @@ function shortAngleDiff(target, current) {
 
 // animation loop: smooth interpolation and place markers
 function aircraftRenderLoop() {
-    aircraftMarkers.forEach((entry, id) => {
+    requestAnimationFrame(aircraftRenderLoop);
+    if (!curVB || !svgEl.clientWidth) return;
+
+    const cssPixelToSvgUnit = curVB.w / svgEl.clientWidth;
+    aircraftMarkers.forEach((entry) => {
         // smoothing factor
         const t = 0.14;
         entry.state.x += (entry.target.x - entry.state.x) * t;
@@ -512,10 +523,7 @@ function aircraftRenderLoop() {
         entry.state.heading += (shortAngleDiff(entry.target.heading || 0, entry.state.heading || 0)) * t;
 
         const coords = { sx: entry.state.x, sy: entry.state.z };
-        const targetSvgSize = 32 * cssPixelToSvgUnit; // 24 CSS pixels in SVG units
-
-        // Assuming icon path is designed for ~100 unit viewBox, scale to targetSvgSize
-        const iconScale = targetSvgSize / 512;
+        const iconScale = (32 * cssPixelToSvgUnit) / 512;
 
         // apply transform: translate(sx,sy) rotate(heading) scale(iconScale)
         const h = -(entry.state.heading || 0);
@@ -524,8 +532,6 @@ function aircraftRenderLoop() {
 
     // occasionally cleanup
     if (Math.random() < 0.01) cleanupStaleAircraft();
-
-    requestAnimationFrame(aircraftRenderLoop);
 }
 
 function applyCRTEffect(el, { flicker = true, glow = true } = {}) {

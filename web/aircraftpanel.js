@@ -281,6 +281,7 @@ window.refreshFlightTelemetry = function (aircraft) {
 };
 
 window.showAircraftDetails = async function (aircraft) {
+  closeAirportDetails();
   closeAircraftPanel();
   const url = new URL(location.href);
   url.searchParams.set('aircraft', aircraft.id);
@@ -338,14 +339,16 @@ window.closeAircraftPanel = function () {
     marker?.icon.setAttribute('fill', 'rgb(255, 170, 0)');
   }
   const url = new URL(location.href);
-  url.searchParams.delete('aircraft');
-  history.pushState({}, '', url.toString());
+  if (url.searchParams.has('aircraft')) {
+    url.searchParams.delete('aircraft');
+    history.pushState({}, '', url.toString());
+  }
   window.selectedAircraft = null;
 };
 
 // Close panel on ESC key
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
+  if (e.key === 'Escape' && !e.defaultPrevented) {
     closeAircraftPanel();
   }
 });

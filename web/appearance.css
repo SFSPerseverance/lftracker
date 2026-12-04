@@ -64,7 +64,7 @@ body[data-appearance="terrain"] {
 .tracker-toolbar h1,
 #settings summary,
 .settings-menu,
-#aircraft-panel {
+:is(#aircraft-panel, #airport-panel) {
     box-sizing: border-box;
     background: var(--console);
     color: var(--ink);
@@ -138,7 +138,7 @@ body[data-appearance="terrain"] {
     outline-offset: 3px;
 }
 
-#aircraft-panel {
+:is(#aircraft-panel, #airport-panel) {
     top: max(72px, var(--panel-offset));
     z-index: 10;
     backdrop-filter: none;
@@ -162,7 +162,7 @@ body[data-appearance="terrain"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    #aircraft-panel {
+    :is(#aircraft-panel, #airport-panel) {
         transition: none;
     }
 }
@@ -181,7 +181,7 @@ body[data-appearance="terrain"] {
     font: bold 12px "Courier New", monospace;
 }
 
-#flight-telemetry {
+:is(#flight-telemetry, #airport-details) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 8px 12px;
@@ -191,11 +191,11 @@ body[data-appearance="terrain"] {
     font-size: 0.875rem;
 }
 
-#flight-telemetry dt {
+:is(#flight-telemetry, #airport-details) dt {
     color: var(--accent);
 }
 
-#flight-telemetry dd {
+:is(#flight-telemetry, #airport-details) dd {
     margin: 2px 0 0;
     overflow-wrap: anywhere;
 }
@@ -211,4 +211,64 @@ body[data-appearance="terrain"] {
     padding: 4px 8px;
     background: var(--console);
     color: var(--ink);
+}
+
+.airport-marker {
+    cursor: pointer;
+}
+
+.airport-hit-area {
+    fill: transparent;
+}
+
+.airport-marker:is(:hover, :focus-visible, [aria-expanded="true"]) circle {
+    fill: var(--accent);
+}
+
+.airport-marker:focus-visible {
+    outline: none;
+}
+
+.airport-marker:focus-visible text {
+    fill: var(--accent);
+}
+
+#airport-panel {
+    position: fixed;
+    left: var(--panel-offset);
+    width: var(--panel-width);
+    max-height: calc(100dvh - 96px);
+    padding: 18px 20px;
+    overflow: auto;
+}
+
+#airport-name {
+    margin: 0;
+    padding-right: 36px;
+    color: var(--accent);
+    font-size: 1.125rem;
+}
+
+#airport-panel-close {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    cursor: pointer;
+    font: 1.5rem/1 sans-serif;
+}
+
+#airport-panel-close:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -3px;
+}
+
+#airport-details {
+    margin-bottom: 0;
+    border-bottom: 0;
+    padding-bottom: 0;
 }
