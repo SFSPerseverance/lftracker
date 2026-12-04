@@ -10,6 +10,7 @@
 
 const container = document.getElementById('map-container');
 const svgEl = document.getElementById('map-viewport');
+const airportLayer = document.getElementById('airport-layer');
 let origVB = null;     // {x,y,w,h} original viewBox
 let curVB = null;      // current viewBox being displayed
 const MIN_SCALE = 1;   // cannot zoom out below default (scale = 1)
@@ -25,20 +26,20 @@ let reconnectTimeout = null;
 const RENDER_WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + 'horizon-backend-4f8h.onrender.com/ws/aircraft';
 
 const aircraftIcons = {
-    fighter: ['A10'],
+    fighter: ['A10', 'MG21', 'MG37'],
     narrowbody: ['B73'],
     narrowbody_tailengine: ['BA11'],
     sevenfiveseven: ['B75'],
-    fourengine: ['B74'],
-    threeengine: ['L101'],
+    fourengine: ['B74', 'MD19'],
+    threeengine: ['L101', 'FA50'],
     singleprop: ['TBM7'],
-    businessjet: ['CL60'],
+    businessjet: ['CL60', 'FA20', 'FA2F'],
 };
 
 const iconFiles = {
     fighter: 'icons/a10.svg',
     narrowbody: 'icons/narrowbody.svg',
-    narrowbody_tailengine: '/icons/narrowbody.svg',
+    narrowbody_tailengine: 'icons/narrowbody.svg',
     threeengine: 'icons/threeengine.svg',
     singleprop: 'icons/singleprop.svg',
     businessjet: 'icons/narrowbody.svg',
@@ -53,7 +54,7 @@ function getAircraftIcon(category) {
 
 function getAircraftCategory(icaoCode) {
     for (const [category, prefixes] of Object.entries(aircraftIcons)) {
-        if (prefixes.some(prefix => icaoCode.startsWith(prefix))) {
+        if (prefixes.some(prefix => String(icaoCode || '').toUpperCase().startsWith(prefix))) {
             return category;
         }
     }
@@ -147,312 +148,141 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function initializeMap() {
     const { x, y, width, height } = svgEl.viewBox.baseVal;
     origVB = { x, y, w: width, h: height };
-    curVB = { ...origVB };
     enableAppearanceSettings();
-    enableWheelZoom();
-    enableDragPan();
-    enableTouchControls();
+    installAirportMarkers();
+    onResize();
+    enableMapNavigation();
     window.addEventListener('resize', onResize);
     initializeAircraftTracking();
 }
 
-// update the SVG's viewBox attribute from curVB
-function updateViewBox(smooth = false) {
-    if (!svgEl || !curVB) return;
-
-    // add smooth transition if requested
-    if (smooth) {
-        svgEl.style.transition = 'none';
-        // force reflow
-        svgEl.offsetHeight;
-        svgEl.style.transition = 'all 0.15s ease-out';
-    } else {
-        svgEl.style.transition = 'none';
-    }
-
-    // set viewBox as integers or floats
-    svgEl.setAttribute('viewBox', `${curVB.x} ${curVB.y} ${curVB.w} ${curVB.h}`);
+function clampMapAxis(value, origin, mapSize, viewSize) {
+    if (viewSize >= mapSize) return origin + (mapSize - viewSize) / 2;
+    return clamp(value, origin, origin + mapSize - viewSize);
 }
 
-// Convert mouse pixel coordinate (inside container) to svg-space coordinate (user units)
-function containerPointToSvg(pointX, pointY) {
-    // container client size in CSS pixels
+function setViewport(x, y, w, h) {
+    curVB = {
+        x: clampMapAxis(x, origVB.x, origVB.w, w),
+        y: clampMapAxis(y, origVB.y, origVB.h, h),
+        w, h
+    };
+    svgEl.setAttribute('viewBox', `${curVB.x} ${curVB.y} ${w} ${h}`);
+    const markerScale = w / svgEl.clientWidth;
+    for (const marker of airportLayer.children) {
+        marker.setAttribute('transform', `translate(${marker.dataset.x}, ${marker.dataset.y}) scale(${markerScale})`);
+    }
+}
+
+function viewportSize(scale) {
+    const { clientWidth: width, clientHeight: height } = svgEl;
+    if (!width || !height) return null;
+    const unitsPerPixel = Math.max(origVB.w / width, origVB.h / height) / scale;
+    return { w: width * unitsPerPixel, h: height * unitsPerPixel };
+}
+
+function zoomAt(x, y, factor) {
     const rect = svgEl.getBoundingClientRect();
-    const cx = pointX - rect.left;
-    const cy = pointY - rect.top;
-
-    // proportion across container
-    const px = cx / rect.width;
-    const py = cy / rect.height;
-
-    // svg coordinate (current viewBox)
-    const svgX = curVB.x + px * curVB.w;
-    const svgY = curVB.y + py * curVB.h;
-    return { svgX, svgY, px, py };
+    const px = (x - rect.left) / rect.width;
+    const py = (y - rect.top) / rect.height;
+    const scale = clamp(currentScale * factor, MIN_SCALE, MAX_SCALE);
+    const size = viewportSize(scale);
+    if (!size) return;
+    currentScale = scale;
+    setViewport(curVB.x + px * (curVB.w - size.w), curVB.y + py * (curVB.h - size.h), size.w, size.h);
 }
 
-// Zoom centered on mouse (factor >1 zooms in)
-function zoomAt(pointClientX, pointClientY, factor) {
-    // compute new proposed width/height in svg units
-    const { svgX, svgY, px, py } = containerPointToSvg(pointClientX, pointClientY);
+function panMap(dx, dy) {
+    const unitsPerPixel = curVB.w / svgEl.clientWidth;
+    setViewport(curVB.x - dx * unitsPerPixel, curVB.y - dy * unitsPerPixel, curVB.w, curVB.h);
+}
 
-    // new viewBox size = current / factor
-    const newW = curVB.w / factor;
-    const newH = curVB.h / factor;
+function enableMapNavigation() {
+    const pointers = new Map();
+    const midpoint = ([a, b]) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    const distance = ([a, b]) => Math.hypot(a.x - b.x, a.y - b.y);
+    let suppressClick = false;
 
-    // compute new top-left so svgX stays under same pixel proportion px,py:
-    // svgX = newX + px * newW  => newX = svgX - px * newW
-    let newX = svgX - px * newW;
-    let newY = svgY - py * newH;
+    container.addEventListener('wheel', (event) => {
+        if (!curVB || !event.deltaY) return;
+        event.preventDefault();
+        zoomAt(event.clientX, event.clientY, event.deltaY < 0 ? 1.125 : 1 / 1.125);
+    }, { passive: false });
 
-    // clamp newW/newH to limits: cannot be bigger than original (no zoom-out below default)
-    const minW = origVB.w / MAX_SCALE;   // arbitrary safety lower bound
-    const maxW = origVB.w;               // cannot exceed original
-    const clampedW = clamp(newW, minW, maxW);
-    const clampedH = clamp(newH, minW * (origVB.h / origVB.w), maxW * (origVB.h / origVB.w)); // keep ratio
+    container.addEventListener('pointerdown', (event) => {
+        if (!curVB || event.button !== 0 || pointers.size >= 2 || event.target.closest('.airport-marker')) return;
+        if (!pointers.size) suppressClick = false;
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        // Capture at the target so a tap on an aircraft still selects it.
+        event.target.setPointerCapture(event.pointerId);
+    });
 
-    // after clamping sizes, recalc newX/newY so svgX remains fixed
-    const finalW = clampedW;
-    const finalH = clampedH;
-    newX = svgX - px * finalW;
-    newY = svgY - py * finalH;
+    container.addEventListener('pointermove', (event) => {
+        const previous = pointers.get(event.pointerId);
+        if (!previous) return;
+        const before = [...pointers.values()];
+        const next = { x: event.clientX, y: event.clientY };
+        pointers.set(event.pointerId, next);
 
-    // clamp position so viewBox stays inside origVB bounds
-    newX = clamp(newX, origVB.x, origVB.x + origVB.w - finalW);
-    newY = clamp(newY, origVB.y, origVB.y + origVB.h - finalH);
+        if (pointers.size === 2) {
+            const after = [...pointers.values()];
+            const origin = midpoint(before);
+            const target = midpoint(after);
+            const span = distance(before);
+            suppressClick = true;
+            if (span > 0) zoomAt(origin.x, origin.y, distance(after) / span);
+            panMap(target.x - origin.x, target.y - origin.y);
+        } else if (currentScale > MIN_SCALE && (next.x !== previous.x || next.y !== previous.y)) {
+            suppressClick = true;
+            panMap(next.x - previous.x, next.y - previous.y);
+        }
+    });
 
-    // update curVB and scale
-    curVB = { x: newX, y: newY, w: finalW, h: finalH };
-
-    // compute currentScale relative to original: how many times zoomed-in
-    currentScale = origVB.w / curVB.w;
-
-    // disallow zooming out beyond default scale (i.e., curVB.w > origVB.w) – clamp
-    if (curVB.w > origVB.w) {
-        curVB = { ...origVB };
-        currentScale = 1;
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        container.addEventListener(type, event => pointers.delete(event.pointerId));
     }
-
-    updateViewBox();
+    container.addEventListener('click', event => {
+        if (suppressClick && event.detail) event.stopPropagation();
+    }, true);
 }
 
-// Determine whether panning is allowed at current viewBox
-function isPannable() {
-    // pannable if curVB.w < origVB.w OR curVB.h < origVB.h (i.e., zoomed in)
-    return (curVB.w < origVB.w - 1e-9) || (curVB.h < origVB.h - 1e-9);
-}
-
-// Drag-to-pan using viewBox coordinates
-function enableDragPan() {
-    let dragging = false;
-    let last = null; // last client point
-
-    container.addEventListener('mousedown', (e) => {
-        if (e.button !== 0) return;
-        if (!isPannable()) return; // don't start drag when not pannable
-        dragging = true;
-        last = { x: e.clientX, y: e.clientY };
-        e.preventDefault();
-    });
-
-    window.addEventListener('mousemove', (e) => {
-        if (!dragging || !last) return;
-        container.style.cursor = 'grabbing';
-        // delta in client pixels
-        const dx = e.clientX - last.x;
-        const dy = e.clientY - last.y;
-        last = { x: e.clientX, y: e.clientY };
-
-        const rect = svgEl.getBoundingClientRect();
-        // delta in svg units:
-        const dxSvg = dx * (curVB.w / rect.width);
-        const dySvg = dy * (curVB.h / rect.height);
-
-        // dragging right (dx>0) should move view left -> decrease curVB.x
-        let newX = curVB.x - dxSvg;
-        let newY = curVB.y - dySvg;
-
-        // clamp inside origVB
-        newX = clamp(newX, origVB.x, origVB.x + origVB.w - curVB.w);
-        newY = clamp(newY, origVB.y, origVB.y + origVB.h - curVB.h);
-
-        curVB.x = newX;
-        curVB.y = newY;
-        updateViewBox();
-    });
-
-    window.addEventListener('mouseup', () => {
-        if (!dragging) return;
-        dragging = false;
-        last = null;
-        container.style.cursor = ''; // Reset to default
-    });
-
-    // touch support
-    let touchLast = null;
-    container.addEventListener('touchstart', (ev) => {
-        if (ev.touches.length !== 1) return;
-        if (!isPannable()) return;
-        const t = ev.touches[0];
-        touchLast = { x: t.clientX, y: t.clientY };
-        ev.preventDefault();
-    }, { passive: false });
-
-    container.addEventListener('touchmove', (ev) => {
-        if (!touchLast || ev.touches.length !== 1) return;
-        const t = ev.touches[0];
-        const dx = t.clientX - touchLast.x;
-        const dy = t.clientY - touchLast.y;
-        touchLast = { x: t.clientX, y: t.clientY };
-
-        const rect = svgEl.getBoundingClientRect();
-        const dxSvg = dx * (curVB.w / rect.width);
-        const dySvg = dy * (curVB.h / rect.height);
-
-        let newX = curVB.x - dxSvg;
-        let newY = curVB.y - dySvg;
-
-        newX = clamp(newX, origVB.x, origVB.x + origVB.w - curVB.w);
-        newY = clamp(newY, origVB.y, origVB.y + origVB.h - curVB.h);
-
-        curVB.x = newX;
-        curVB.y = newY;
-        updateViewBox();
-        ev.preventDefault();
-    }, { passive: false });
-
-    container.addEventListener('touchend', () => { touchLast = null; });
-}
-
-// Wheel zoom (centered on mouse)
-function enableWheelZoom() {
-    container.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        // if user not zoomable (already at default and scrolling out), we still allow inwards
-        const factor = e.deltaY < 0 ? 1.125 : 1 / 1.125;
-
-        // compute target at mouse position
-        const clientX = e.clientX;
-        const clientY = e.clientY;
-
-        // call zoomAt with factor; zoomAt handles clamping so we don't zoom out below default
-        zoomAt(clientX, clientY, factor);
-
-        // apply smooth transition for wheel zoom
-        updateViewBox(true);
-    }, { passive: false });
-}
-
-function enableTouchControls() {
-    let touchLast = null;
-    let lastDist = null;
-    let lastCenter = null;
-
-    container.addEventListener('touchstart', (ev) => {
-        if (ev.touches.length === 1) {
-            // Single touch - pan
-            if (!isPannable()) return;
-            const t = ev.touches[0];
-            touchLast = { x: t.clientX, y: t.clientY };
-            ev.preventDefault();
-        } else if (ev.touches.length === 2) {
-            // Two fingers - pinch zoom
-            touchLast = null; // cancel any pan
-            const t1 = ev.touches[0];
-            const t2 = ev.touches[1];
-            lastDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-            lastCenter = {
-                x: (t1.clientX + t2.clientX) / 2,
-                y: (t1.clientY + t2.clientY) / 2
-            };
-            ev.preventDefault();
-        }
-    }, { passive: false });
-
-    container.addEventListener('touchmove', (ev) => {
-        if (ev.touches.length === 1 && touchLast) {
-            // Single touch - pan
-            const t = ev.touches[0];
-            const dx = t.clientX - touchLast.x;
-            const dy = t.clientY - touchLast.y;
-            touchLast = { x: t.clientX, y: t.clientY };
-
-            const rect = svgEl.getBoundingClientRect();
-            const dxSvg = dx * (curVB.w / rect.width);
-            const dySvg = dy * (curVB.h / rect.height);
-
-            let newX = curVB.x - dxSvg;
-            let newY = curVB.y - dySvg;
-
-            newX = clamp(newX, origVB.x, origVB.x + origVB.w - curVB.w);
-            newY = clamp(newY, origVB.y, origVB.y + origVB.h - curVB.h);
-
-            curVB.x = newX;
-            curVB.y = newY;
-            updateViewBox();
-            ev.preventDefault();
-        } else if (ev.touches.length === 2 && lastDist && lastCenter) {
-            // Two fingers - pinch zoom
-            const t1 = ev.touches[0];
-            const t2 = ev.touches[1];
-            const newDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-            const newCenter = {
-                x: (t1.clientX + t2.clientX) / 2,
-                y: (t1.clientY + t2.clientY) / 2
-            };
-
-            const factor = newDist / lastDist;
-            zoomAt(newCenter.x, newCenter.y, factor);
-            updateViewBox(true);
-
-            lastDist = newDist;
-            lastCenter = newCenter;
-            ev.preventDefault();
-        }
-    }, { passive: false });
-
-    container.addEventListener('touchend', (ev) => {
-        if (ev.touches.length === 0) {
-            // All fingers lifted
-            touchLast = null;
-            lastDist = null;
-            lastCenter = null;
-        } else if (ev.touches.length === 1) {
-            // One finger remaining - reset pinch but could continue pan
-            lastDist = null;
-            lastCenter = null;
-            // Reset touchLast for the remaining finger
-            const t = ev.touches[0];
-            touchLast = { x: t.clientX, y: t.clientY };
-        }
-    });
-
-    container.addEventListener('touchcancel', () => {
-        touchLast = null;
-        lastDist = null;
-        lastCenter = null;
-    });
-}
-
-// on resize: keep center point stable by keeping same center svg coordinate
 function onResize() {
-    if (!svgEl || !origVB || !curVB) return;
-    // keep the center of displayed area the same in svg coordinates
-    const rect = svgEl.getBoundingClientRect();
-    const cx = rect.width / 2 + rect.left;
-    const cy = rect.height / 2 + rect.top;
-    const { svgX, svgY } = containerPointToSvg(cx, cy);
+    const size = viewportSize(currentScale);
+    if (!size) return;
+    const previous = curVB || origVB;
+    setViewport(previous.x + (previous.w - size.w) / 2, previous.y + (previous.h - size.h) / 2, size.w, size.h);
+}
 
-    // try to keep same svg center after resize by re-centering viewBox around svgX,svgY
-    // keep current scale (curVB.w/ origVB.w)
-    const scaleFactor = origVB.w / curVB.w;
-    // ensure curVB.w not greater than origVB.w
-    if (curVB.w > origVB.w) curVB = { ...origVB };
+function gameWorldToSvg(x, z) {
+    // The game HUD supplies the center and axis orientation. The visible
+    // terrain outlines calibrate the width of the exported square artwork.
+    const mapSpan = 60700;
+    return {
+        sx: origVB.x + origVB.w * (0.5 - (x - 8119.078) / mapSpan),
+        sy: origVB.y + origVB.h * (0.5 - (z + 1485.646) / mapSpan)
+    };
+}
 
-    // recompute new curVB.x/y to center svgX/svgY
-    curVB.x = clamp(svgX - curVB.w * 0.5, origVB.x, origVB.x + origVB.w - curVB.w);
-    curVB.y = clamp(svgY - curVB.h * 0.5, origVB.y, origVB.y + origVB.h - curVB.h);
-    updateViewBox();
+function installAirportMarkers() {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    for (const airport of gameAirports) {
+        const { sx, sy } = gameWorldToSvg(airport.x, airport.z);
+        const marker = document.createElementNS(svgNS, 'g');
+        marker.dataset.x = sx;
+        marker.dataset.y = sy;
+        marker.setAttribute('class', 'airport-marker');
+        marker.setAttribute('aria-label', airport.name);
+        const title = document.createElementNS(svgNS, 'title');
+        title.textContent = airport.name;
+        const pin = document.createElementNS(svgNS, 'circle');
+        pin.setAttribute('r', '4');
+        const label = document.createElementNS(svgNS, 'text');
+        label.setAttribute('x', '9');
+        label.setAttribute('y', '4');
+        label.textContent = airport.code;
+        marker.append(title, pin, label);
+        airportLayer.append(marker);
+    }
 }
 
 // Project the flight feed's latitude and longitude onto the map bounds.
@@ -461,7 +291,7 @@ function worldToSvg(wx, wz) {
     // treat wx as latitude and wz as longitude if latLonFallback true
     const lat = wx;
     const lon = wz;
-    if (isFinite(lat) && isFinite(lon)) {
+    if (Number.isFinite(lat) && Number.isFinite(lon)) {
         const normX = (-lon + 180) / 360; // 0..1 (flip longitude)
         const normY = (90 - lat) / 180;  // 0..1 (flip so north top)
         const sx = origVB.x + normX * origVB.w;
@@ -568,8 +398,12 @@ async function upsertSVGPlane(aircraft) {
     if (!svgEl) return;
     const id = aircraft.id || aircraft.callsign || ('plane-' + Math.random().toString(36).slice(2, 8));
     
-    const wx = ('worldX' in aircraft) ? aircraft.worldX : (('latitude' in aircraft) ? aircraft.latitude : NaN);
-    const wz = ('worldZ' in aircraft) ? aircraft.worldZ : (('longitude' in aircraft) ? aircraft.longitude : NaN);
+    const position = Number.isFinite(aircraft.worldX) && Number.isFinite(aircraft.worldZ)
+        ? gameWorldToSvg(aircraft.worldX, aircraft.worldZ)
+        : worldToSvg(aircraft.latitude, aircraft.longitude);
+    if (!position || !curVB) return;
+    const target = { x: position.sx, z: position.sy, heading: aircraft.heading };
+    if (String(window.selectedAircraft?.id) === id) window.refreshFlightTelemetry?.(aircraft);
 
     let entry = aircraftMarkers.get(id);
 
@@ -597,13 +431,14 @@ async function upsertSVGPlane(aircraft) {
         label.setAttribute('visibility', 'hidden');
         label.textContent = aircraft.callsign || id;
 
+        const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+        g.appendChild(title);
         g.appendChild(icon);
         g.appendChild(label);
 
         g.addEventListener('click', (ev) => {
             if (typeof showAircraftDetails === 'function') {
-                setAircraftInQuery(aircraft.id);
-                showAircraftDetails(aircraft);
+                showAircraftDetails(aircraftMarkers.get(id).raw);
             }
             ev.stopPropagation();
         });
@@ -612,8 +447,9 @@ async function upsertSVGPlane(aircraft) {
 
         entry = {
             g, icon, label,
-            state: { x: wx || 0, z: wz || 0, heading: aircraft.heading || 0 },
-            target: { x: wx || 0, z: wz || 0, heading: aircraft.heading || 0 },
+            state: { ...target, heading: target.heading || 0 },
+            target: { ...target, heading: target.heading || 0 },
+            title,
             lastTs: Date.now(),
             raw: aircraft
         };
@@ -621,25 +457,33 @@ async function upsertSVGPlane(aircraft) {
         creatingMarkers.delete(id);
         
         // Load icon path async AFTER marker is created
-        const category = getAircraftCategory(aircraft.icao);
+        const category = getAircraftCategory(aircraft.icao || getGameAircraft(aircraft)?.icao);
+        icon.setAttribute('d', 'M256 20 L390 440 L256 352 L122 440 Z');
         getPathFromSVG(getAircraftIcon(category)).then(pathData => {
-            icon.setAttribute('d', pathData);
-        });
+            if (pathData) icon.setAttribute('d', pathData);
+        }).catch(console.warn);
     } else {
         // Update existing
         const newHeading = (typeof aircraft.heading === 'number' && !isNaN(aircraft.heading)) ? aircraft.heading : entry.target.heading;
-        entry.target = { x: wx || entry.target.x, z: wz || entry.target.z, heading: newHeading };
+        entry.target = { ...target, heading: newHeading };
         entry.lastTs = Date.now();
         entry.raw = aircraft;
         if (aircraft.callsign) entry.label.textContent = aircraft.callsign;
     }
+    const model = getGameAircraft(aircraft);
+    entry.title.textContent = [aircraft.callsign, model?.name || aircraft.icao].filter(Boolean).join(' · ');
 }
 
 // Remove stale markers older than threshold
 function cleanupStaleAircraft() {
     const now = Date.now();
     const stale = [];
-    aircraftMarkers.forEach((entry, id) => {
+    if (!curVB || !svgEl.clientWidth) {
+        requestAnimationFrame(aircraftRenderLoop);
+        return;
+    }
+    const cssPixelToSvgUnit = curVB.w / svgEl.clientWidth;
+    aircraftMarkers.forEach((entry) => {
         if (now - entry.lastTs > 30 * 1000) stale.push(id);
     });
     stale.forEach(id => {
@@ -667,14 +511,7 @@ function aircraftRenderLoop() {
         entry.state.z += (entry.target.z - entry.state.z) * t;
         entry.state.heading += (shortAngleDiff(entry.target.heading || 0, entry.state.heading || 0)) * t;
 
-        // map world coords -> svg coords
-        const coords = worldToSvg(entry.state.x, entry.state.z);
-        if (!coords) return;
-
-        // Calculate scale factor to keep icon constant size
-        // Current zoom scale relative to original viewBox
-        const rect = svgEl.getBoundingClientRect();
-        const cssPixelToSvgUnit = curVB.w / rect.width; // how many SVG units = 1 CSS pixel
+        const coords = { sx: entry.state.x, sy: entry.state.z };
         const targetSvgSize = 32 * cssPixelToSvgUnit; // 24 CSS pixels in SVG units
 
         // Assuming icon path is designed for ~100 unit viewBox, scale to targetSvgSize
@@ -682,8 +519,7 @@ function aircraftRenderLoop() {
 
         // apply transform: translate(sx,sy) rotate(heading) scale(iconScale)
         const h = -(entry.state.heading || 0);
-        const centerOffset = 256 * iconScale; // Scale the centering offset too
-        entry.g.setAttribute('transform', `translate(${coords.sx}, ${coords.sy - centerOffset}) rotate(${h}) scale(${iconScale})`);
+        entry.g.setAttribute('transform', `translate(${coords.sx}, ${coords.sy}) rotate(${h}) scale(${iconScale}) translate(-256, -256)`);
     });
 
     // occasionally cleanup
