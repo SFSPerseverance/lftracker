@@ -587,6 +587,7 @@ const gameAircraft = [
 const gameAirports = [
   {
     "id": "TorontoIsland",
+    "spawnPositions": 14,
     "x": 27054,
     "name": "Toronto Island (CYTC)",
     "z": 19271,
@@ -594,6 +595,7 @@ const gameAirports = [
   },
   {
     "id": "Courchevel",
+    "spawnPositions": 4,
     "x": 11569.7109375,
     "name": "Courchevel (EFCV)",
     "z": 4065.8974609375,
@@ -601,6 +603,7 @@ const gameAirports = [
   },
   {
     "id": "PittMeadows",
+    "spawnPositions": 15,
     "x": 552.3179931640625,
     "name": "Pitt Meadows (EYPK)",
     "z": -5566.4599609375,
@@ -608,6 +611,7 @@ const gameAirports = [
   },
   {
     "id": "Columbus",
+    "spawnPositions": 39,
     "x": 20904.677734375,
     "name": "Rickenbacker ANGB  (KALB)",
     "z": -19581.15625,
@@ -615,6 +619,7 @@ const gameAirports = [
   },
   {
     "id": "Budapest",
+    "spawnPositions": 55,
     "x": -8049.82666015625,
     "name": "Budapest Ferihegy (LHBU)",
     "z": 6746.4658203125,
@@ -622,6 +627,7 @@ const gameAirports = [
   },
   {
     "id": "Wellington",
+    "spawnPositions": 24,
     "x": -3546.2880859375,
     "name": "Wellington (NZWN)",
     "z": -21978.103515625,
@@ -629,6 +635,7 @@ const gameAirports = [
   },
   {
     "id": "AntonioNarino",
+    "spawnPositions": 7,
     "x": 4013.7109375,
     "name": "Antonio Nariño (ZCAN)",
     "z": 8801.8974609375,
@@ -636,6 +643,7 @@ const gameAirports = [
   },
   {
     "id": "KaiTak",
+    "spawnPositions": 62,
     "x": 3924.7119140625,
     "name": "Kai Tak (ZVKT)",
     "z": 443.8970031738281,

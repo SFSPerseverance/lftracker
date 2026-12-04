@@ -39,7 +39,23 @@
     </svg>
   </div>
 
+  <aside id="airport-panel" aria-labelledby="airport-name" hidden>
+    <h2 id="airport-name"></h2>
+    <button id="airport-panel-close" type="button" aria-label="Close airport details">&times;</button>
+    <dl id="airport-details">
+      <div>
+        <dt>Airport code</dt>
+        <dd id="airport-code"></dd>
+      </div>
+      <div>
+        <dt>Spawn positions</dt>
+        <dd id="airport-spawns"></dd>
+      </div>
+    </dl>
+  </aside>
+
   <script src="web/game-data.js"></script>
+  <script src="web/airport-panel.js"></script>
   <script src="web/script.js"></script>
   <script src="web/aircraftpanel.js"></script>
 </body>
