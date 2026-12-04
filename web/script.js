@@ -1,18 +1,15 @@
 // web/script.js  (merged + adapted)
 // ---------- BEGIN MERGED FILE ----------
 
-// ViewBox-based zoom & pan for assets/legacyflightmap_light.svg
+// ViewBox-based zoom and pan for the terrain maps
 // + Aircraft tracking overlaid as SVG markers via WebSocket
 // - preserves vector quality (no pixelation for vector shapes)
 // - clamps panning to map edges (no infinite movement)
 // - default viewBox = no-pan; zoom-in enables panning
 // - wheel-to-zoom centered on pointer
-// - warns if raster <image> elements are present (they will pixelate)
 
 const container = document.getElementById('map-container');
-const svgPath = 'assets/legacyflightmapold_light.svg';
-
-let svgEl = null;
+const svgEl = document.getElementById('map-viewport');
 let origVB = null;     // {x,y,w,h} original viewBox
 let curVB = null;      // current viewBox being displayed
 const MIN_SCALE = 1;   // cannot zoom out below default (scale = 1)
@@ -26,7 +23,6 @@ let reconnectAttempts = 0;
 const maxReconnectAttempts = 5;
 let reconnectTimeout = null;
 const RENDER_WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + 'horizon-backend-4f8h.onrender.com/ws/aircraft';
-let affine = null; // world -> svg affine matrix (computed from anchors)
 
 const aircraftIcons = {
     fighter: ['A10'],
@@ -75,97 +71,89 @@ function getAircraftFromQuery() {
     return params.get('aircraft');
 }
 
-// optional raster-warning overlay
-function showRasterWarning() {
-    let d = document.getElementById('raster-warning');
-    if (!d) {
-        d = document.createElement('div');
-        d.id = 'raster-warning';
-        Object.assign(d.style, {
-            position: 'fixed',
-            right: '12px',
-            top: '12px',
-            background: 'rgba(255,200,0,0.95)',
-            color: '#000',
-            padding: '8px 10px',
-            borderRadius: '6px',
-            fontFamily: 'Arial, sans-serif',
-            fontSize: '13px',
-            zIndex: 9999,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-        });
-        d.textContent = 'Note: this SVG contains embedded raster images – those will pixelate when zoomed.';
-        document.body.appendChild(d);
+const appearancePaths = new Map([
+    ['retro', 'assets/retro.svg'],
+    ['crt', 'assets/crt.svg'],
+    ['terrain', 'assets/terrain-map.svg'],
+]);
+const appearanceKey = 'lftracker.mapAppearance';
+const appearanceSelect = document.getElementById('map-appearance');
+const appearanceStatus = document.getElementById('appearance-status');
+const mapArtwork = document.getElementById('map-artwork');
+const settings = document.getElementById('settings');
+
+function restoreAppearance() {
+    try {
+        return localStorage.getItem(appearanceKey);
+    } catch {
+        return null;
     }
 }
 
-// Utility: clamp value
+function applyAppearance(appearance) {
+    document.body.dataset.appearance = appearance;
+    appearanceSelect.value = appearance;
+    mapArtwork.setAttribute('href', appearancePaths.get(appearance));
+}
+
+function enableAppearanceSettings() {
+    const saved = restoreAppearance();
+    let active = appearancePaths.has(saved) ? saved : 'retro';
+    let pending;
+    applyAppearance(active);
+
+    mapArtwork.addEventListener('error', () => {
+        appearanceStatus.textContent = 'Map artwork could not load. Choose another appearance or try again.';
+        appearanceStatus.hidden = false;
+    });
+
+    appearanceSelect.addEventListener('change', async () => {
+        const next = appearanceSelect.value;
+        const preview = new Image();
+        pending = preview;
+        preview.src = appearancePaths.get(next);
+        appearanceStatus.hidden = true;
+
+        try {
+            await preview.decode();
+        } catch {
+            if (pending !== preview) return;
+            appearanceSelect.value = active;
+            appearanceStatus.textContent = 'That map could not load. Try again.';
+            appearanceStatus.hidden = false;
+            return;
+        }
+
+        if (pending !== preview) return;
+        applyAppearance(next);
+        active = next;
+        try {
+            localStorage.setItem(appearanceKey, next);
+        } catch {
+            // The selected appearance still applies for this visit.
+        }
+    });
+
+    settings.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && settings.open) {
+            settings.open = false;
+            settings.querySelector('summary').focus();
+        }
+    });
+}
+
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-// Load and inline SVG
-async function loadSVGInline() {
-    try {
-        const res = await fetch(svgPath);
-        if (!res.ok) throw new Error('Failed to fetch SVG: ' + res.status);
-        const svgText = await res.text();
-        container.innerHTML = svgText;
-        svgEl = container.querySelector('svg');
-        if (!svgEl) throw new Error('No <svg> element found in ' + svgPath);
-
-        // ensure transparent background
-        svgEl.style.background = 'transparent';
-
-        // detect embedded raster images (<image> tags)
-        if (svgEl.querySelector('image, raster')) {
-            console.warn('SVG contains raster images (these will pixelate when zoomed).');
-            showRasterWarning();
-        }
-
-        // ensure viewBox exists; if not, create from bbox (best-effort)
-        if (!svgEl.hasAttribute('viewBox')) {
-            let bbox;
-            try { bbox = svgEl.getBBox(); }
-            catch (e) { bbox = { x: 0, y: 0, width: 1000, height: 1000 }; }
-            svgEl.setAttribute('viewBox', `${bbox.x} ${bbox.y} ${bbox.width} ${bbox.height}`);
-        }
-
-        // store original viewBox values (in SVG user units)
-        const vb = svgEl.viewBox.baseVal;
-        origVB = { x: vb.x, y: vb.y, w: vb.width, h: vb.height };
-        // current viewBox starts as original
-        curVB = { ...origVB };
-        currentScale = 1;
-
-        // make the SVG fill the container (centered both ways)
-        svgEl.style.width = '100%';
-        svgEl.style.height = '100%';
-        svgEl.style.display = 'block';
-
-        // setup interactions
-        enableWheelZoom();
-        enableDragPan();
-        enableTouchControls();
-        window.addEventListener('resize', onResize);
-
-        // ensure initial centering (no pan possible at default)
-        updateViewBox();
-
-        // compute affine transform from anchors if present
-        const anchors = readAnchorsFromSVG();
-        if (anchors.length >= 3) {
-            computeAffineFromAnchors(anchors);
-        } else {
-            console.warn('Less than 3 anchors found in SVG — falling back to lat/lon mapping if possible.');
-            affine = null;
-        }
-
-        // Initialize aircraft WS after SVG is loaded and ready
-        initializeAircraftTracking();
-
-    } catch (err) {
-        console.error(err);
-        container.innerHTML = `<div style="padding:1rem;color:#900">Error loading SVG: ${err.message}</div>`;
-    }
+function initializeMap() {
+    const { x, y, width, height } = svgEl.viewBox.baseVal;
+    origVB = { x, y, w: width, h: height };
+    curVB = { ...origVB };
+    enableAppearanceSettings();
+    enableWheelZoom();
+    enableDragPan();
+    enableTouchControls();
+    window.addEventListener('resize', onResize);
+    initializeAircraftTracking();
 }
 
 // update the SVG's viewBox attribute from curVB
@@ -189,7 +177,7 @@ function updateViewBox(smooth = false) {
 // Convert mouse pixel coordinate (inside container) to svg-space coordinate (user units)
 function containerPointToSvg(pointX, pointY) {
     // container client size in CSS pixels
-    const rect = container.getBoundingClientRect();
+    const rect = svgEl.getBoundingClientRect();
     const cx = pointX - rect.left;
     const cy = pointY - rect.top;
 
@@ -275,7 +263,7 @@ function enableDragPan() {
         const dy = e.clientY - last.y;
         last = { x: e.clientX, y: e.clientY };
 
-        const rect = container.getBoundingClientRect();
+        const rect = svgEl.getBoundingClientRect();
         // delta in svg units:
         const dxSvg = dx * (curVB.w / rect.width);
         const dySvg = dy * (curVB.h / rect.height);
@@ -317,7 +305,7 @@ function enableDragPan() {
         const dy = t.clientY - touchLast.y;
         touchLast = { x: t.clientX, y: t.clientY };
 
-        const rect = container.getBoundingClientRect();
+        const rect = svgEl.getBoundingClientRect();
         const dxSvg = dx * (curVB.w / rect.width);
         const dySvg = dy * (curVB.h / rect.height);
 
@@ -389,7 +377,7 @@ function enableTouchControls() {
             const dy = t.clientY - touchLast.y;
             touchLast = { x: t.clientX, y: t.clientY };
 
-            const rect = container.getBoundingClientRect();
+            const rect = svgEl.getBoundingClientRect();
             const dxSvg = dx * (curVB.w / rect.width);
             const dySvg = dy * (curVB.h / rect.height);
 
@@ -450,7 +438,7 @@ function enableTouchControls() {
 function onResize() {
     if (!svgEl || !origVB || !curVB) return;
     // keep the center of displayed area the same in svg coordinates
-    const rect = container.getBoundingClientRect();
+    const rect = svgEl.getBoundingClientRect();
     const cx = rect.width / 2 + rect.left;
     const cy = rect.height / 2 + rect.top;
     const { svgX, svgY } = containerPointToSvg(cx, cy);
@@ -467,114 +455,8 @@ function onResize() {
     updateViewBox();
 }
 
-// initialize
-loadSVGInline();
-
-// ---------- Aircraft tracking + SVG marker code (adapted from your Leaflet code) ----------
-
-// Read anchor elements and return array of { sx, sy, wx, wz } (SVG coords and world coords)
-function readAnchorsFromSVG() {
-    if (!svgEl) return [];
-    // find any element with data-world-x and data-world-z attributes
-    const els = svgEl.querySelectorAll('[data-world-x][data-world-z]');
-    const pairs = [];
-    els.forEach(el => {
-        let sx = 0, sy = 0;
-        if (el.tagName.toLowerCase() === 'circle') {
-            sx = parseFloat(el.getAttribute('cx') || 0);
-            sy = parseFloat(el.getAttribute('cy') || 0);
-        } else {
-            try {
-                const bbox = el.getBBox();
-                sx = bbox.x + bbox.width * 0.5;
-                sy = bbox.y + bbox.height * 0.5;
-            } catch (e) {
-                return;
-            }
-        }
-        const wx = parseFloat(el.getAttribute('data-world-x'));
-        const wz = parseFloat(el.getAttribute('data-world-z'));
-        if (!isNaN(wx) && !isNaN(wz)) pairs.push({ sx, sy, wx, wz });
-    });
-    return pairs;
-}
-
-// AFFINE transform variables and computation
-// affine maps world (wx, wz) -> svg (sx, sy) via: [sx]   [a b tx] [wx]
-//                                             [sy] = [c d ty] [wz]
-//                                             [1 ]   [0 0 1 ] [1 ]
-// compute from 3 pairs; stores matrix in global `affine`
-function computeAffineFromAnchors(pairs) {
-    if (pairs.length < 3) return null;
-    // pick first three non-collinear pairs
-    const p = pairs.slice(0, 3);
-    const A = [];
-    const Sx = [];
-    const Sy = [];
-    for (let i = 0; i < 3; ++i) {
-        A.push([p[i].wx, p[i].wz, 1]);
-        Sx.push(p[i].sx);
-        Sy.push(p[i].sy);
-    }
-
-    function det3(m) {
-        return m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
-            - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
-            + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
-    }
-    const D = det3(A);
-    if (Math.abs(D) < 1e-9) {
-        console.warn('Anchor matrix singular; anchors likely collinear.');
-        return null;
-    }
-    function inv3(m) {
-        const inv = [];
-        inv[0] = [];
-        inv[1] = [];
-        inv[2] = [];
-        inv[0][0] = (m[1][1] * m[2][2] - m[1][2] * m[2][1]) / D;
-        inv[0][1] = -(m[0][1] * m[2][2] - m[0][2] * m[2][1]) / D;
-        inv[0][2] = (m[0][1] * m[1][2] - m[0][2] * m[1][1]) / D;
-        inv[1][0] = -(m[1][0] * m[2][2] - m[1][2] * m[2][0]) / D;
-        inv[1][1] = (m[0][0] * m[2][2] - m[0][2] * m[2][0]) / D;
-        inv[1][2] = -(m[0][0] * m[1][2] - m[0][2] * m[1][0]) / D;
-        inv[2][0] = (m[1][0] * m[2][1] - m[1][1] * m[2][0]) / D;
-        inv[2][1] = -(m[0][0] * m[2][1] - m[0][1] * m[2][0]) / D;
-        inv[2][2] = (m[0][0] * m[1][1] - m[0][1] * m[1][0]) / D;
-        return inv;
-    }
-    const invA = inv3(A);
-    function mulInvA(vec) {
-        const r = [];
-        for (let i = 0; i < 3; ++i) {
-            r[i] = invA[i][0] * vec[0] + invA[i][1] * vec[1] + invA[i][2] * vec[2];
-        }
-        return r;
-    }
-
-    const pX = mulInvA(Sx);
-    const pY = mulInvA(Sy);
-
-    affine = {
-        a: pX[0], b: pX[1], tx: pX[2],
-        c: pY[0], d: pY[1], ty: pY[2]
-    };
-    console.log('Affine transform computed:', affine);
-    return affine;
-}
-
-// world -> svg coords
-function worldToSvg(wx, wz, latLonFallback = null) {
-    // If we have an affine transform (anchors), prefer that.
-    if (affine) {
-        const sx = affine.a * wx + affine.b * wz + affine.tx;
-        const sy = affine.c * wx + affine.d * wz + affine.ty;
-        return { sx, sy };
-    }
-
-    // Fallback mapping: if coordinates are lat/lon (latitude, longitude)
-    // We expect caller to pass {lat, lon} as (wx,wz) in this fallback mode.
-    // We'll map lon (-180..180) to svg x and lat (-90..90) to svg y using viewBox extents.
+// Project the flight feed's latitude and longitude onto the map bounds.
+function worldToSvg(wx, wz) {
     if (!origVB) return null;
     // treat wx as latitude and wz as longitude if latLonFallback true
     const lat = wx;
@@ -786,12 +668,12 @@ function aircraftRenderLoop() {
         entry.state.heading += (shortAngleDiff(entry.target.heading || 0, entry.state.heading || 0)) * t;
 
         // map world coords -> svg coords
-        const coords = worldToSvg(entry.state.x, entry.state.z, true); // pass lat/lon fallback
+        const coords = worldToSvg(entry.state.x, entry.state.z);
         if (!coords) return;
 
         // Calculate scale factor to keep icon constant size
         // Current zoom scale relative to original viewBox
-        const rect = container.getBoundingClientRect();
+        const rect = svgEl.getBoundingClientRect();
         const cssPixelToSvgUnit = curVB.w / rect.width; // how many SVG units = 1 CSS pixel
         const targetSvgSize = 32 * cssPixelToSvgUnit; // 24 CSS pixels in SVG units
 
@@ -962,4 +844,4 @@ if (typeof showAircraftDetails !== 'function') {
     };
 }
 
-// ---------- END MERGED FILE ----------
+initializeMap();

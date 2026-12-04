@@ -13,11 +13,29 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/lftracker/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="LFTracker" />
   <link rel="manifest" href="/lftracker/site.webmanifest" />
+  <link rel="stylesheet" href="web/appearance.css" />
 </head>
 
 <body>
-  <div id="map-container" aria-label="Map container">
-    <!-- SVG will be loaded here -->
+  <header class="tracker-toolbar">
+    <h1>LFTracker</h1>
+    <details id="settings">
+      <summary>Settings</summary>
+      <div class="settings-menu">
+        <label for="map-appearance">Map appearance</label>
+        <select id="map-appearance">
+          <option value="retro">Dark Retro</option>
+          <option value="crt">Green CRT</option>
+          <option value="terrain">Terrain</option>
+        </select>
+        <p id="appearance-status" role="status" hidden></p>
+      </div>
+    </details>
+  </header>
+  <div id="map-container" role="region" aria-label="Flight map">
+    <svg id="map-viewport" viewBox="0 0 1231 1231">
+      <image id="map-artwork" width="1231" height="1231" />
+    </svg>
   </div>
 
   <script src="web/script.js"></script>
