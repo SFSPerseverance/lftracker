@@ -410,7 +410,7 @@ async function getPathFromSVG(url) {
 function advanceAircraft(entry, now) {
     const elapsed = Math.max(0, now - entry.startedAt);
     const prediction = Math.min(elapsed, entry.predictionLimit);
-    const remaining = 1 - clamp(elapsed / entry.correctionDuration, 0, 1);
+    const remaining = Math.exp(-elapsed / entry.correctionDuration);
     entry.state.x = entry.target.x + entry.velocity.x * prediction + entry.correction.x * remaining;
     entry.state.z = entry.target.z + entry.velocity.z * prediction + entry.correction.z * remaining;
     entry.state.heading = entry.target.heading + entry.headingCorrection * remaining;
@@ -451,6 +451,15 @@ function startFlightSegment(entry, target, now) {
     const sourceInterval = (target.timestamp - previous.timestamp) * 1000;
     if (Number.isFinite(sourceInterval) && sourceInterval < 0) return false;
 
+    const dx = target.x - previous.x;
+    const dz = target.z - previous.z;
+    const hasMotion = entry.velocity.x !== 0 || entry.velocity.z !== 0;
+    const reportedStop = Number.isFinite(target.speed) && target.speed < 3;
+    // A repeated point should not zero the velocity while the last estimate is still valid.
+    if (Math.hypot(dx, dz) < 0.01 && hasMotion && !reportedStop && arrivalInterval < entry.predictionLimit) {
+        return true;
+    }
+
     const interval = sourceInterval > 0 ? sourceInterval : arrivalInterval;
     const uninterrupted = interval <= 15000;
     advanceAircraft(entry, now);
@@ -458,14 +467,21 @@ function startFlightSegment(entry, target, now) {
 
     const cadence = clamp(interval, 150, 5000);
     entry.velocity = uninterrupted
-        ? { x: (target.x - previous.x) / cadence, z: (target.z - previous.z) / cadence }
+        ? { x: dx / cadence, z: dz / cadence }
         : { x: 0, z: 0 };
     entry.correction = uninterrupted
         ? { x: entry.state.x - target.x, z: entry.state.z - target.z }
         : { x: 0, z: 0 };
     entry.headingCorrection = uninterrupted ? shortAngleDiff(entry.state.heading, target.heading) : 0;
-    entry.correctionDuration = clamp(cadence / 2, 100, 750);
-    entry.predictionLimit = Math.min(8000, cadence * 2);
+    // Limit how much a correction can cancel forward velocity when a report
+    // arrives behind the marker. The offset then decays without a hard snap.
+    const { x: vx, z: vz } = entry.velocity;
+    const speedSquared = vx * vx + vz * vz;
+    const alongTrackCorrection = speedSquared > 0
+        ? (entry.correction.x * vx + entry.correction.z * vz) / speedSquared
+        : 0;
+    entry.correctionDuration = Math.max(clamp(cadence / 3, 100, 750), alongTrackCorrection / 0.6);
+    entry.predictionLimit = clamp(cadence * 3, 3500, 10000);
     entry.startedAt = now;
     entry.target = target;
     entry.liveTrail.setAttribute('class', 'flight-trail-' + trailBand(target.altitude));
@@ -488,6 +504,7 @@ function upsertSVGPlane(aircraft) {
         z: position.sy,
         heading: Number.isFinite(aircraft.heading) ? aircraft.heading : (entry?.target.heading ?? 0),
         altitude: aircraft.altitude,
+        speed: aircraft.speed,
         timestamp: aircraft.timestamp
     };
 
