@@ -1,0 +1,168 @@
+:root {
+    color-scheme: dark;
+    font-family: "IBM Plex Mono", "Courier New", monospace;
+}
+
+body {
+    --console: #171526;
+    --ink: #fff3dc;
+    --accent: #ffba68;
+    --secondary: #ee83ad;
+    --sea: #242a40;
+    color: var(--ink);
+}
+
+body[data-appearance="crt"] {
+    --console: #081b11;
+    --ink: #ddffe8;
+    --accent: #91f8ac;
+    --secondary: #49bf80;
+    --sea: #10291e;
+}
+
+body[data-appearance="terrain"] {
+    --console: #18282c;
+    --ink: #fff9e7;
+    --accent: #ffd180;
+    --secondary: #a7e4dc;
+    --sea: #658395;
+}
+
+#map-container {
+    height: 100dvh;
+    background: var(--sea);
+}
+
+#map-container #map-viewport {
+    width: min(100vw, 100dvh);
+    height: min(100vw, 100dvh);
+}
+
+#map-artwork {
+    pointer-events: none;
+}
+
+#map-container::after {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(transparent 0 3px, rgb(0 0 0 / 8%) 3px 4px);
+    pointer-events: none;
+    content: "";
+}
+
+.tracker-toolbar {
+    position: fixed;
+    inset: 12px 12px auto;
+    z-index: 20;
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 12px;
+    pointer-events: none;
+}
+
+.tracker-toolbar h1,
+#settings summary,
+.settings-menu,
+#aircraft-panel {
+    box-sizing: border-box;
+    background: var(--console);
+    color: var(--ink);
+    border: 1px solid var(--accent);
+    box-shadow: 3px 3px 0 var(--secondary);
+    border-radius: 0;
+}
+
+.tracker-toolbar h1,
+#settings summary {
+    margin: 0;
+    min-height: 44px;
+    padding: 11px 14px;
+    font-size: 1rem;
+    line-height: 1.25;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.tracker-toolbar h1 {
+    color: var(--accent);
+}
+
+#settings {
+    position: relative;
+    pointer-events: auto;
+}
+
+#settings summary {
+    cursor: pointer;
+}
+
+#settings summary:hover,
+#settings[open] summary {
+    color: var(--accent);
+}
+
+.settings-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 10px);
+    width: min(17rem, calc(100vw - 28px));
+    padding: 16px;
+}
+
+.settings-menu label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 0.875rem;
+    color: var(--accent);
+}
+
+.settings-menu select {
+    width: 100%;
+    min-height: 44px;
+    background: var(--console);
+    color: var(--ink);
+    border: 1px solid var(--secondary);
+    padding: 6px 10px;
+    font: inherit;
+}
+
+#appearance-status {
+    margin: 12px 0 0;
+    font-size: 0.875rem;
+}
+
+#settings :focus-visible,
+#aircraft-panel-close:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+#aircraft-panel {
+    top: max(72px, var(--panel-offset));
+    z-index: 10;
+    backdrop-filter: none;
+    font-family: inherit;
+}
+
+#aircraft-callsign,
+#aircraft-panel-close {
+    color: var(--accent);
+}
+
+#aircraft-image-container,
+.icao-badge {
+    border-color: var(--secondary);
+    border-radius: 0;
+}
+
+.icao-badge {
+    background: var(--console);
+    color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #aircraft-panel {
+        transition: none;
+    }
+}
