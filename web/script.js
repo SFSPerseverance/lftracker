@@ -406,12 +406,14 @@ async function getPathFromSVG(url) {
     return path ? { d: path.getAttribute('d'), transform: path.getAttribute('transform') } : null;
 }
 
-// Update an aircraft's displayed pose using elapsed time, independent of frame rate.
+// Predict from the last two reports and fade the position correction in.
 function advanceAircraft(entry, now) {
-    const fraction = clamp((now - entry.startedAt) / entry.duration, 0, 1);
-    entry.state.x = entry.from.x + (entry.target.x - entry.from.x) * fraction;
-    entry.state.z = entry.from.z + (entry.target.z - entry.from.z) * fraction;
-    entry.state.heading = entry.from.heading + shortAngleDiff(entry.target.heading, entry.from.heading) * fraction;
+    const elapsed = Math.max(0, now - entry.startedAt);
+    const prediction = Math.min(elapsed, entry.predictionLimit);
+    const remaining = 1 - clamp(elapsed / entry.correctionDuration, 0, 1);
+    entry.state.x = entry.target.x + entry.velocity.x * prediction + entry.correction.x * remaining;
+    entry.state.z = entry.target.z + entry.velocity.z * prediction + entry.correction.z * remaining;
+    entry.state.heading = entry.target.heading + entry.headingCorrection * remaining;
 }
 
 function trailBand(altitude) {
@@ -424,31 +426,52 @@ function trailBand(altitude) {
 }
 
 function updateTrailEndpoint(entry) {
-    if (!entry.liveTrail) return;
+    entry.liveTrail.setAttribute('x1', entry.target.x);
+    entry.liveTrail.setAttribute('y1', entry.target.z);
     entry.liveTrail.setAttribute('x2', entry.state.x);
     entry.liveTrail.setAttribute('y2', entry.state.z);
 }
 
-function startFlightSegment(entry, target, now) {
-    advanceAircraft(entry, now);
-    updateTrailEndpoint(entry);
-    entry.liveTrail = null;
-
-    entry.duration = clamp(now - entry.startedAt, 150, 3000);
-    entry.startedAt = now;
-    entry.from = { ...entry.state };
-    entry.target = target;
-
-    if (Math.hypot(target.x - entry.state.x, target.z - entry.state.z) < 0.01) return;
+function recordFlightSegment(entry, target) {
+    if (Math.hypot(target.x - entry.target.x, target.z - entry.target.z) < 0.01) return;
 
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
     line.setAttribute('class', 'flight-trail-' + trailBand(target.altitude));
-    line.setAttribute('x1', entry.state.x);
-    line.setAttribute('y1', entry.state.z);
-    entry.trail.append(line);
-    if (entry.trail.childElementCount > MAX_TRAIL_SEGMENTS) entry.trail.firstElementChild.remove();
-    entry.liveTrail = line;
+    line.setAttribute('x1', entry.target.x);
+    line.setAttribute('y1', entry.target.z);
+    line.setAttribute('x2', target.x);
+    line.setAttribute('y2', target.z);
+    entry.trail.insertBefore(line, entry.liveTrail);
+    if (entry.trail.childElementCount > MAX_TRAIL_SEGMENTS + 1) entry.trail.firstElementChild.remove();
+}
+
+function startFlightSegment(entry, target, now) {
+    const previous = entry.target;
+    const arrivalInterval = now - entry.startedAt;
+    const sourceInterval = (target.timestamp - previous.timestamp) * 1000;
+    if (Number.isFinite(sourceInterval) && sourceInterval < 0) return false;
+
+    const interval = sourceInterval > 0 ? sourceInterval : arrivalInterval;
+    const uninterrupted = interval <= 15000;
+    advanceAircraft(entry, now);
+    if (uninterrupted) recordFlightSegment(entry, target);
+
+    const cadence = clamp(interval, 150, 5000);
+    entry.velocity = uninterrupted
+        ? { x: (target.x - previous.x) / cadence, z: (target.z - previous.z) / cadence }
+        : { x: 0, z: 0 };
+    entry.correction = uninterrupted
+        ? { x: entry.state.x - target.x, z: entry.state.z - target.z }
+        : { x: 0, z: 0 };
+    entry.headingCorrection = uninterrupted ? shortAngleDiff(entry.state.heading, target.heading) : 0;
+    entry.correctionDuration = clamp(cadence / 2, 100, 750);
+    entry.predictionLimit = Math.min(8000, cadence * 2);
+    entry.startedAt = now;
+    entry.target = target;
+    entry.liveTrail.setAttribute('class', 'flight-trail-' + trailBand(target.altitude));
+    advanceAircraft(entry, now);
     updateTrailEndpoint(entry);
+    return true;
 }
 
 function upsertSVGPlane(aircraft) {
@@ -464,13 +487,12 @@ function upsertSVGPlane(aircraft) {
         x: position.sx,
         z: position.sy,
         heading: Number.isFinite(aircraft.heading) ? aircraft.heading : (entry?.target.heading ?? 0),
-        altitude: aircraft.altitude
+        altitude: aircraft.altitude,
+        timestamp: aircraft.timestamp
     };
 
-    if (String(window.selectedAircraft?.id) === id) window.refreshFlightTelemetry?.(aircraft);
-
     if (entry) {
-        startFlightSegment(entry, target, now);
+        if (!startFlightSegment(entry, target, now)) return;
         entry.lastTs = Date.now();
         entry.raw = aircraft;
     } else {
@@ -501,20 +523,27 @@ function upsertSVGPlane(aircraft) {
         });
 
         const trail = document.createElementNS(svgNS, 'g');
+        const liveTrail = document.createElementNS(svgNS, 'line');
+        liveTrail.setAttribute('class', 'flight-trail-' + trailBand(target.altitude));
+        trail.append(liveTrail);
         flightTrailLayer.append(trail);
         svgEl.append(g);
 
         entry = {
-            g, iconGroup, icon, label, title, trail,
+            g, iconGroup, icon, label, title, trail, liveTrail,
             state: { ...target },
-            from: { ...target },
             target,
             startedAt: now,
-            duration: 1000,
+            velocity: { x: 0, z: 0 },
+            correction: { x: 0, z: 0 },
+            headingCorrection: 0,
+            correctionDuration: 100,
+            predictionLimit: 0,
             lastTs: Date.now(),
             raw: aircraft
         };
         aircraftMarkers.set(id, entry);
+        updateTrailEndpoint(entry);
 
         const category = getAircraftCategory(aircraft.icao || getGameAircraft(aircraft)?.icao);
         getPathFromSVG(getAircraftIcon(category)).then(pathData => {
@@ -524,6 +553,7 @@ function upsertSVGPlane(aircraft) {
         }).catch(console.warn);
     }
 
+    if (String(window.selectedAircraft?.id) === id) window.refreshFlightTelemetry?.(aircraft);
     const model = getGameAircraft(aircraft);
     entry.label.textContent = aircraft.callsign || '';
     entry.title.textContent = [aircraft.callsign, model?.name || aircraft.icao].filter(Boolean).join(' · ');
