@@ -28,6 +28,10 @@
           <option value="crt">Green CRT</option>
           <option value="terrain">Terrain</option>
         </select>
+        <label class="building-setting">
+          <input id="show-buildings" type="checkbox" checked />
+          Show buildings when zoomed in
+        </label>
         <p id="appearance-status" role="status" hidden></p>
       </div>
     </details>
@@ -35,6 +39,7 @@
   <div id="map-container" role="region" aria-label="Flight map">
     <svg id="map-viewport" viewBox="0 0 1231 1231">
       <image id="map-artwork" width="1231" height="1231" />
+      <g id="building-layer" visibility="hidden" aria-hidden="true"></g>
       <g id="airport-layer" aria-label="Airports"></g>
     </svg>
   </div>
@@ -55,6 +60,7 @@
   </aside>
 
   <script src="web/game-data.js"></script>
+  <script src="web/building-data.js"></script>
   <script src="web/airport-panel.js"></script>
   <script src="web/script.js"></script>
   <script src="web/aircraftpanel.js"></script>
