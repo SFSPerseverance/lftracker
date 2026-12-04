@@ -237,6 +237,16 @@ const formatFlightNumber = (value, fractionDigits = 0) =>
     ? value.toLocaleString(undefined, { maximumFractionDigits: fractionDigits })
     : '';
 
+function formatFlightPosition(aircraft) {
+  const world = getAircraftWorldPosition(aircraft);
+  if (!world) return '';
+
+  // Use world origin as 0° N/E and normalize both axes over 50,000 studs.
+  const latitude = formatFlightNumber(Math.abs(world.x) * (90 / 50000), 3);
+  const longitude = formatFlightNumber(Math.abs(world.z) * (180 / 50000), 3);
+  return `${latitude}° ${world.x < 0 ? 'S' : 'N'}, ${longitude}° ${world.z > 0 ? 'W' : 'E'}`;
+}
+
 window.refreshFlightTelemetry = function (aircraft) {
   const panel = document.getElementById('aircraft-panel');
   if (!panel) return;
@@ -244,7 +254,9 @@ window.refreshFlightTelemetry = function (aircraft) {
   const icao = aircraft.icao || model?.icao;
   const livery = getGameLivery(aircraft, model);
   const baseCallsign = (aircraft.callsign || '').split('-')[0].toUpperCase();
-  const coordinates = [aircraft.latitude, aircraft.longitude].map(value => formatFlightNumber(value, 3));
+  // LFTrackerService already sends speed in knots and altitude in meters.
+  const speed = Number.isFinite(aircraft.speed) ? formatFlightNumber(aircraft.speed) + ' kts' : '';
+  const altitude = Number.isFinite(aircraft.altitude) ? formatFlightNumber(aircraft.altitude / 0.3048) + ' ft' : '';
   const heading = Number.isFinite(aircraft.heading) ? formatFlightNumber(aircraft.heading) + '°' : '';
   const fallbackName = [aircraft.airframe, aircraft.subtype].filter(Boolean).join('');
   const typeName = model?.name || aircraft.aircraft_type || fallbackName || 'Unknown aircraft';
@@ -254,10 +266,10 @@ window.refreshFlightTelemetry = function (aircraft) {
   panel.querySelector('#aircraft-airline').textContent = callsignToAirline[baseCallsign] || '';
   const rows = [
     ['Livery', livery],
-    ['Altitude', formatFlightNumber(aircraft.altitude)],
-    ['Speed', formatFlightNumber(aircraft.speed)],
+    ['Altitude', altitude],
+    ['Speed', speed],
     ['Heading', heading],
-    ['Position', coordinates.every(Boolean) ? coordinates.join(', ') : ''],
+    ['Position', formatFlightPosition(aircraft)],
     ['Departure', aircraft.departure || aircraft.origin],
     ['Arrival', aircraft.arrival || aircraft.destination],
   ];

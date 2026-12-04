@@ -11,10 +11,6 @@
 const container = document.getElementById('map-container');
 const svgEl = document.getElementById('map-viewport');
 const airportLayer = document.getElementById('airport-layer');
-const buildingLayer = document.getElementById('building-layer');
-const buildingToggle = document.getElementById('show-buildings');
-const buildingPreferenceKey = 'lftracker.showBuildings';
-const buildingMinZoom = 3;
 let origVB = null;     // {x,y,w,h} original viewBox
 let curVB = null;      // current viewBox being displayed
 const MIN_SCALE = 1;   // cannot zoom out below default (scale = 1)
@@ -153,7 +149,6 @@ function initializeMap() {
     const { x, y, width, height } = svgEl.viewBox.baseVal;
     origVB = { x, y, w: width, h: height };
     enableAppearanceSettings();
-    installBuildingFootprints();
     installAirportMarkers();
     onResize();
     enableMapNavigation();
@@ -173,7 +168,6 @@ function setViewport(x, y, w, h) {
         w, h
     };
     svgEl.setAttribute('viewBox', `${curVB.x} ${curVB.y} ${w} ${h}`);
-    updateBuildingVisibility();
     const markerScale = w / svgEl.clientWidth;
     for (const marker of airportLayer.children) {
         marker.setAttribute('transform', `translate(${marker.dataset.x}, ${marker.dataset.y}) scale(${markerScale})`);
@@ -269,39 +263,6 @@ function gameWorldToSvg(x, z) {
     };
 }
 
-function updateBuildingVisibility() {
-    const visible = buildingToggle.checked && currentScale >= buildingMinZoom;
-    buildingLayer.setAttribute('visibility', visible ? 'visible' : 'hidden');
-}
-
-function installBuildingFootprints() {
-    const commands = [];
-    for (const footprint of gameBuildingFootprints) {
-        for (let i = 0; i < footprint.length; i += 2) {
-            const { sx, sy } = gameWorldToSvg(footprint[i], footprint[i + 1]);
-            commands.push(`${i === 0 ? 'M' : 'L'}${sx.toFixed(2)},${sy.toFixed(2)}`);
-        }
-        commands.push('Z');
-    }
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', commands.join(' '));
-    buildingLayer.append(path);
-
-    try {
-        buildingToggle.checked = localStorage.getItem(buildingPreferenceKey) !== 'false';
-    } catch {
-        // Keep the default checked when storage is unavailable.
-    }
-    buildingToggle.addEventListener('change', () => {
-        updateBuildingVisibility();
-        try {
-            localStorage.setItem(buildingPreferenceKey, String(buildingToggle.checked));
-        } catch {
-            // The chosen setting still applies for this visit.
-        }
-    });
-}
-
 function installAirportMarkers() {
     const svgNS = 'http://www.w3.org/2000/svg';
     for (const airport of gameAirports) {
@@ -341,16 +302,16 @@ function installAirportMarkers() {
 }
 
 // LFTrackerService encodes Roblox X/Z as synthetic longitude/latitude.
-function aircraftPositionOnMap(aircraft) {
+function getAircraftWorldPosition(aircraft) {
     if (Number.isFinite(aircraft.worldX) && Number.isFinite(aircraft.worldZ)) {
-        return gameWorldToSvg(aircraft.worldX, aircraft.worldZ);
+        return { x: aircraft.worldX, z: aircraft.worldZ };
     }
     const { latitude, longitude } = aircraft;
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
 
     const x = longitude * (50000 / 180) + 2500;
     const z = latitude * (25000 / 90) - 2500;
-    return gameWorldToSvg(x, z);
+    return { x, z };
 }
 
 window.aircraftMap = window.aircraftMap || new Map(); // id -> aircraft object (source of truth)
@@ -450,8 +411,9 @@ async function upsertSVGPlane(aircraft) {
     if (!svgEl) return;
     const id = aircraft.id || aircraft.callsign || ('plane-' + Math.random().toString(36).slice(2, 8));
     
-    const position = aircraftPositionOnMap(aircraft);
-    if (!position || !curVB) return;
+    const world = getAircraftWorldPosition(aircraft);
+    if (!world || !curVB) return;
+    const position = gameWorldToSvg(world.x, world.z);
     const target = { x: position.sx, z: position.sy, heading: aircraft.heading };
     if (String(window.selectedAircraft?.id) === id) window.refreshFlightTelemetry?.(aircraft);
 
