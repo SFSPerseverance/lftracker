@@ -272,35 +272,3 @@ body[data-appearance="terrain"] {
     border-bottom: 0;
     padding-bottom: 0;
 }
-
-.settings-menu .building-setting {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    margin: 8px 0 0;
-    color: var(--ink);
-    cursor: pointer;
-}
-
-.building-setting input {
-    width: 18px;
-    height: 18px;
-    flex: none;
-    margin: 0;
-    accent-color: var(--accent);
-}
-
-#building-layer {
-    pointer-events: none;
-    fill: var(--console);
-    fill-opacity: 0.85;
-    stroke: var(--accent);
-    stroke-opacity: 0.75;
-}
-
-#building-layer path {
-    stroke-width: 0.8px;
-    vector-effect: non-scaling-stroke;
-    stroke-linejoin: round;
-}
