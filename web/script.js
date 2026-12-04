@@ -301,21 +301,17 @@ function installAirportMarkers() {
     }
 }
 
-// Project the flight feed's latitude and longitude onto the map bounds.
-function worldToSvg(wx, wz) {
-    if (!origVB) return null;
-    // treat wx as latitude and wz as longitude if latLonFallback true
-    const lat = wx;
-    const lon = wz;
-    if (Number.isFinite(lat) && Number.isFinite(lon)) {
-        const normX = (-lon + 180) / 360; // 0..1 (flip longitude)
-        const normY = (90 - lat) / 180;  // 0..1 (flip so north top)
-        const sx = origVB.x + normX * origVB.w;
-        const sy = origVB.y + normY * origVB.h;
-        return { sx, sy };
+// LFTrackerService encodes Roblox X/Z as synthetic longitude/latitude.
+function aircraftPositionOnMap(aircraft) {
+    if (Number.isFinite(aircraft.worldX) && Number.isFinite(aircraft.worldZ)) {
+        return gameWorldToSvg(aircraft.worldX, aircraft.worldZ);
     }
-    return null;
+    const { latitude, longitude } = aircraft;
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
 
+    const x = longitude * (50000 / 180) + 2500;
+    const z = latitude * (25000 / 90) - 2500;
+    return gameWorldToSvg(x, z);
 }
 
 window.aircraftMap = window.aircraftMap || new Map(); // id -> aircraft object (source of truth)
@@ -415,9 +411,7 @@ async function upsertSVGPlane(aircraft) {
     if (!svgEl) return;
     const id = aircraft.id || aircraft.callsign || ('plane-' + Math.random().toString(36).slice(2, 8));
     
-    const position = Number.isFinite(aircraft.worldX) && Number.isFinite(aircraft.worldZ)
-        ? gameWorldToSvg(aircraft.worldX, aircraft.worldZ)
-        : worldToSvg(aircraft.latitude, aircraft.longitude);
+    const position = aircraftPositionOnMap(aircraft);
     if (!position || !curVB) return;
     const target = { x: position.sx, z: position.sy, heading: aircraft.heading };
     if (String(window.selectedAircraft?.id) === id) window.refreshFlightTelemetry?.(aircraft);
