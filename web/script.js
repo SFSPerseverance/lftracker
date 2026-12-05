@@ -12,6 +12,9 @@ const container = document.getElementById('map-container');
 const svgEl = document.getElementById('map-viewport');
 const airportLayer = document.getElementById('airport-layer');
 const flightTrailLayer = document.getElementById('flight-trails');
+const trailLegend = document.getElementById('trail-legend');
+const serverFilter = document.getElementById('server-filter');
+const recordedServerIds = new Set();
 const MAX_TRAIL_SEGMENTS = 120;
 let origVB = null;     // {x,y,w,h} original viewBox
 let curVB = null;      // current viewBox being displayed
@@ -151,6 +154,7 @@ function initializeMap() {
     const { x, y, width, height } = svgEl.viewBox.baseVal;
     origVB = { x, y, w: width, h: height };
     enableAppearanceSettings();
+    serverFilter.addEventListener('change', applyServerFilter);
     installAirportMarkers();
     onResize();
     enableMapNavigation();
@@ -319,6 +323,46 @@ function getAircraftWorldPosition(aircraft) {
 window.aircraftMap = window.aircraftMap || new Map(); // id -> aircraft object (source of truth)
 window.aircraftList = window.aircraftList || [];     // array view (kept in sync)
 
+function getAircraftServerId(aircraft) {
+    return String(aircraft?.serverId ?? '').trim();
+}
+
+function recordServerId(aircraft) {
+    const id = getAircraftServerId(aircraft);
+    if (!id || recordedServerIds.has(id)) return;
+    recordedServerIds.add(id);
+
+    const option = document.createElement('option');
+    option.value = id;
+    option.textContent = id;
+    serverFilter.append(option);
+}
+
+function aircraftMatchesServer(aircraft) {
+    return !serverFilter.value || getAircraftServerId(aircraft) === serverFilter.value;
+}
+
+function updateAircraftVisibility(entry) {
+    const visible = aircraftMatchesServer(entry.raw);
+    const selected = String(window.selectedAircraft?.id) === String(entry.raw.id);
+    entry.g.setAttribute('display', visible ? 'inline' : 'none');
+    entry.trail.setAttribute('display', visible && selected ? 'inline' : 'none');
+}
+
+function refreshAircraftVisibility() {
+    for (const entry of aircraftMarkers.values()) updateAircraftVisibility(entry);
+    trailLegend.hidden = !window.selectedAircraft;
+}
+
+function applyServerFilter() {
+    const selected = window.selectedAircraft;
+    if (selected && !aircraftMatchesServer(window.aircraftMap.get(String(selected.id)) || selected)) {
+        closeAircraftPanel();
+    } else {
+        refreshAircraftVisibility();
+    }
+}
+
 // helper: add or merge aircraft into store and update array view
 function addOrUpdateAircraftInStore(incoming) {
     if (!incoming) return null;
@@ -334,6 +378,7 @@ function addOrUpdateAircraftInStore(incoming) {
     if (merged.heading != null) merged.heading = Number(merged.heading);
     // store
     window.aircraftMap.set(id, merged);
+    recordServerId(merged);
     // keep list view in sync
     window.aircraftList = Array.from(window.aircraftMap.values());
     return merged;
@@ -570,7 +615,11 @@ function upsertSVGPlane(aircraft) {
         }).catch(console.warn);
     }
 
-    if (String(window.selectedAircraft?.id) === id) window.refreshFlightTelemetry?.(aircraft);
+    if (String(window.selectedAircraft?.id) === id) {
+        if (aircraftMatchesServer(aircraft)) window.refreshFlightTelemetry?.(aircraft);
+        else closeAircraftPanel();
+    }
+    updateAircraftVisibility(entry);
     const model = getGameAircraft(aircraft);
     entry.label.textContent = aircraft.callsign || '';
     entry.title.textContent = [aircraft.callsign, model?.name || aircraft.icao].filter(Boolean).join(' · ');

@@ -28,6 +28,10 @@
           <option value="crt">Green CRT</option>
           <option value="terrain">Terrain</option>
         </select>
+        <label class="server-filter-label" for="server-filter">Server ID</label>
+        <select id="server-filter">
+          <option value="">All servers</option>
+        </select>
         <p id="appearance-status" role="status" hidden></p>
       </div>
     </details>
@@ -40,7 +44,7 @@
     </svg>
   </div>
 
-  <aside class="trail-legend" aria-label="Flight trail altitude in feet">
+  <aside id="trail-legend" class="trail-legend" aria-label="Flight trail altitude in feet" hidden>
     <strong>Trail altitude (ft)</strong>
     <ul>
       <li class="flight-trail-low">Below 5k</li>
