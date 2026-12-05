@@ -265,6 +265,7 @@ window.refreshFlightTelemetry = function (aircraft) {
   panel.querySelector('#aircraft-type').textContent = icao ? typeName + ' · ' + icao : typeName;
   panel.querySelector('#aircraft-airline').textContent = callsignToAirline[baseCallsign] || '';
   const rows = [
+    ['Server ID', getAircraftServerId(aircraft) || 'Unknown'],
     ['Livery', livery],
     ['Altitude', altitude],
     ['Speed', speed],
@@ -293,12 +294,14 @@ window.refreshFlightTelemetry = function (aircraft) {
 };
 
 window.showAircraftDetails = async function (aircraft) {
+  if (!aircraftMatchesServer(aircraft)) return;
   closeAirportDetails();
   closeAircraftPanel();
   const url = new URL(location.href);
   url.searchParams.set('aircraft', aircraft.id);
   history.pushState({ aircraft: aircraft.id }, '', url.toString());
   window.selectedAircraft = aircraft;
+  refreshAircraftVisibility();
   aircraftMarkers.get(aircraft.id)?.icon.setAttribute('fill', 'rgb(230, 77, 46)');
 
   const panel = createAircraftPanel();
@@ -356,6 +359,7 @@ window.closeAircraftPanel = function () {
     history.pushState({}, '', url.toString());
   }
   window.selectedAircraft = null;
+  refreshAircraftVisibility();
 };
 
 // Close panel on ESC key

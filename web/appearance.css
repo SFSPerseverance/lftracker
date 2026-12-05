@@ -328,3 +328,7 @@ body[data-appearance="terrain"] {
     background: var(--trail-color);
     content: "";
 }
+
+.settings-menu .server-filter-label {
+    margin-top: 12px;
+}
