@@ -223,8 +223,12 @@ function installAirportMarkers() {
         hitArea.setAttribute('y', '-22');
         hitArea.setAttribute('width', '53');
         hitArea.setAttribute('height', '44');
-        const pin = document.createElementNS(svgNS, 'circle');
-        pin.setAttribute('r', '4');
+        const pin = document.createElementNS(svgNS, 'rect');
+        pin.setAttribute('class', 'airport-pin');
+        pin.setAttribute('x', '-4');
+        pin.setAttribute('y', '-4');
+        pin.setAttribute('width', '8');
+        pin.setAttribute('height', '8');
         const label = document.createElementNS(svgNS, 'text');
         label.setAttribute('x', '9');
         label.setAttribute('y', '4');
