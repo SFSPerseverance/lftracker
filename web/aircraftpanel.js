@@ -256,7 +256,7 @@ window.refreshFlightTelemetry = function (aircraft) {
   panel.querySelector('#aircraft-type').textContent = icao ? typeName + ' · ' + icao : typeName;
   panel.querySelector('#aircraft-airline').textContent = callsignToAirline[baseCallsign] || '';
   const rows = [
-    ['Server ID', getAircraftServerId(aircraft) || 'Unknown'],
+    ['Server ID', getAircraftServerId(aircraft).slice(-6) || 'Unknown'],
     ['Livery', livery],
     ['Altitude', altitude],
     ['Speed', speed],
