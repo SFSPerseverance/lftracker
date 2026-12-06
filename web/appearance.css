@@ -207,7 +207,7 @@ body[data-appearance="terrain"] {
 .aircraft-callsign-label {
     fill: #fff3dc;
     stroke: var(--console);
-    stroke-width: 3px;
+    stroke-width: 1.5px;
     paint-order: stroke;
     font: bold 12px "Times New Roman", Times, serif;
 }
@@ -526,4 +526,42 @@ body[data-appearance="atc"] {
         width: min(22rem, calc(100vw - 18px));
         max-height: 32dvh;
     }
+}
+
+.map-logo {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: min(610px, 72%);
+    height: auto;
+    image-rendering: pixelated;
+    pointer-events: none;
+    user-select: none;
+}
+
+:is(.directory, #aircraft-panel, #airport-panel)::-webkit-scrollbar-button {
+    display: none;
+}
+
+:is(.directory, #aircraft-panel, #airport-panel)::-webkit-scrollbar-button:vertical:single-button {
+    display: block;
+    height: 16px;
+    border: 2px solid;
+    border-color: #fff #555 #555 #fff;
+    background-color: #c0c0c0;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 8px 6px;
+}
+
+:is(.directory, #aircraft-panel, #airport-panel)::-webkit-scrollbar-button:vertical:decrement {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 6'%3E%3Cpath d='M4 0 8 6H0Z'/%3E%3C/svg%3E");
+}
+
+:is(.directory, #aircraft-panel, #airport-panel)::-webkit-scrollbar-button:vertical:increment {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 6'%3E%3Cpath d='M0 0H8L4 6Z'/%3E%3C/svg%3E");
+}
+
+:is(.directory, #aircraft-panel, #airport-panel)::-webkit-scrollbar-button:vertical:single-button:active {
+    border-color: #555 #fff #fff #555;
 }
