@@ -76,11 +76,13 @@ function createAircraftPanel() {
   // Close button (X in top right of panel)
   const closeButton = document.createElement('button');
   closeButton.id = 'aircraft-panel-close';
+  closeButton.type = 'button';
+  closeButton.setAttribute('aria-label', 'Close aircraft details');
   closeButton.innerHTML = '&times;';
   closeButton.addEventListener('click', closeAircraftPanel);
   panel.appendChild(closeButton);
 
-  document.body.appendChild(panel);
+  document.querySelector('.tracker-directory').appendChild(panel);
 
   return panel;
 }
