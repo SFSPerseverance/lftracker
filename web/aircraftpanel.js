@@ -82,15 +82,6 @@ function createAircraftPanel() {
 
   document.body.appendChild(panel);
 
-  // Load Press Start 2P font
-  if (!document.getElementById('press-start-2p-font')) {
-    const link = document.createElement('link');
-    link.id = 'press-start-2p-font';
-    link.rel = 'stylesheet';
-    link.href = 'https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap';
-    document.head.appendChild(link);
-  }
-
   return panel;
 }
 
@@ -294,7 +285,6 @@ window.refreshFlightTelemetry = function (aircraft) {
 };
 
 window.showAircraftDetails = async function (aircraft) {
-  if (!aircraftMatchesServer(aircraft)) return;
   closeAirportDetails();
   closeAircraftPanel();
   const url = new URL(location.href);
