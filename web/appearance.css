@@ -21,12 +21,11 @@ body[data-appearance="crt"] {
 }
 
 body[data-appearance="terrain"] {
-    color-scheme: light;
-    --console: #f6f7f2;
-    --ink: #203036;
-    --accent: #235d59;
-    --secondary: #a1b7ba;
-    --sea: #7c96a7;
+    --console: #18282c;
+    --ink: #fff9e7;
+    --accent: #ffd180;
+    --secondary: #a7e4dc;
+    --sea: #658395;
 }
 
 #map-container {
@@ -219,7 +218,7 @@ body[data-appearance="terrain"] {
 
 .aircraft-callsign-label {
     fill: #fff3dc;
-    stroke: #16272e;
+    stroke: var(--console);
     stroke-width: 3px;
     paint-order: stroke;
     font: bold 12px "Times New Roman", Times, serif;
@@ -321,16 +320,4 @@ body[data-appearance="atc"] {
 
 .atc-block:focus-visible .atc-identification {
     text-decoration: underline;
-}
-
-[data-appearance="terrain"] #map-container::after {
-    content: none;
-}
-
-[data-appearance="terrain"] #aircraft-panel-close:hover {
-    color: var(--ink);
-}
-
-[data-appearance="terrain"] #aircraft-image-container {
-    background: #e6eceb;
 }
