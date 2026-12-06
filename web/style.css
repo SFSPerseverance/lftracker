@@ -6,7 +6,7 @@ html, body {
   padding: 0;
   background: #eef2f5;
   overflow: hidden;
-  -webkit-font-smoothing: antialiased;
+  -webkit-font-smoothing: none;
 }
 
 /* map area */
