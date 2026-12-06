@@ -102,6 +102,62 @@ function clampMapAxis(value, origin, mapSize, viewSize) {
     return center - viewSize / 2;
 }
 
+const oceanCanvas = document.getElementById('ocean-dither');
+const oceanContext = oceanCanvas.getContext('2d', { alpha: false });
+const oceanFallback = document.getElementById('map-ocean');
+const oceanPalette = new Uint32Array(Uint8Array.of(50, 62, 100, 255, 53, 67, 100, 255, 56, 71, 100, 255, 58, 76, 100, 255, 61, 80, 100, 255, 59, 82, 100, 255, 56, 84, 100, 255, 54, 86, 100, 255, 51, 88, 100, 255).buffer);
+// Bayer thresholds distribute the second shade evenly through each 8×8 tile.
+const oceanDither = [
+    0, 48, 12, 60, 3, 51, 15, 63,
+    32, 16, 44, 28, 35, 19, 47, 31,
+    8, 56, 4, 52, 11, 59, 7, 55,
+    40, 24, 36, 20, 43, 27, 39, 23,
+    2, 50, 14, 62, 1, 49, 13, 61,
+    34, 18, 46, 30, 33, 17, 45, 29,
+    10, 58, 6, 54, 9, 57, 5, 53,
+    42, 26, 38, 22, 41, 25, 37, 21
+];
+let oceanFrame = 0;
+let oceanImage;
+let oceanPixels;
+
+function drawDitheredOcean() {
+    oceanFrame = 0;
+    const { clientWidth: width, clientHeight: height } = oceanCanvas;
+    if (!width || !height || !curVB) return;
+
+    if (!oceanImage || width !== oceanImage.width || height !== oceanImage.height) {
+        oceanCanvas.width = width;
+        oceanCanvas.height = height;
+        oceanImage = oceanContext.createImageData(width, height);
+        oceanPixels = new Uint32Array(oceanImage.data.buffer);
+    }
+
+    const first = Number(document.getElementById('ocean-palette').getAttribute('x1'));
+    const last = Number(document.getElementById('ocean-palette').getAttribute('x2'));
+    const max = oceanPalette.length - 1;
+    const scale = max / (2 * (last - first));
+    const dx = curVB.w / width * scale;
+    const dy = curVB.h / height * scale;
+    const start = (curVB.x + curVB.y - 2 * first) * scale + (dx + dy) / 2;
+
+    let pixel = 0;
+    for (let y = 0; y < height; y++) {
+        const row = start + y * dy;
+        const matrixRow = (y & 7) * 8;
+        for (let x = 0; x < width; x++) {
+            const shade = clamp(row + x * dx, 0, max);
+            const base = Math.floor(shade);
+            const threshold = oceanDither[matrixRow + (x & 7)];
+            const index = (shade - base) * 64 > threshold + 0.5 ? base + 1 : base;
+            oceanPixels[pixel++] = oceanPalette[index];
+        }
+    }
+
+    oceanContext.putImageData(oceanImage, 0, 0);
+    oceanFallback.setAttribute('display', 'none');
+}
+
 function setViewport(x, y, w, h) {
     curVB = {
         x: clampMapAxis(x, origVB.x, origVB.w, w),
@@ -109,6 +165,7 @@ function setViewport(x, y, w, h) {
         w, h
     };
     svgEl.setAttribute('viewBox', `${curVB.x} ${curVB.y} ${w} ${h}`);
+    if (oceanContext && !oceanFrame) oceanFrame = requestAnimationFrame(drawDitheredOcean);
     const markerScale = w / svgEl.clientWidth;
     for (const marker of airportLayer.children) {
         marker.setAttribute('transform', `translate(${marker.dataset.x}, ${marker.dataset.y}) scale(${markerScale})`);
