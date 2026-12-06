@@ -20,10 +20,9 @@ const MAX_SCALE = 20;  // upper zoom cap (times)
 let currentScale = 1;  // how many times zoomed in relative to original (1 = default)
 
 // --- aircraft tracking state (SVG-adapted) ---
-const aircraftMarkers = new Map();     // id -> { g, iconEl, labelEl, state, target, lastTs }
+const aircraftMarkers = new Map();     // id -> { g, iconEl, labelEl, state, target }
 let ws = null;
 let reconnectAttempts = 0;
-const maxReconnectAttempts = 5;
 let reconnectTimeout = null;
 const RENDER_WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + 'horizon-backend-4f8h.onrender.com/ws/aircraft';
 
@@ -452,7 +451,6 @@ function upsertSVGPlane(aircraft) {
 
     if (entry) {
         if (!startFlightSegment(entry, target, now)) return;
-        entry.lastTs = Date.now();
         entry.raw = aircraft;
     } else {
         const svgNS = 'http://www.w3.org/2000/svg';
@@ -500,7 +498,6 @@ function upsertSVGPlane(aircraft) {
             headingCorrection: 0,
             correctionDuration: 100,
             predictionLimit: 0,
-            lastTs: Date.now(),
             raw: aircraft
         };
         aircraftMarkers.set(id, entry);
@@ -520,14 +517,6 @@ function upsertSVGPlane(aircraft) {
     entry.label.textContent = aircraft.callsign || '';
     entry.atcBlock.update(aircraft, model?.icao);
     entry.title.textContent = [aircraft.callsign, model?.name || aircraft.icao].filter(Boolean).join(' · ');
-}
-
-// Remove stale markers older than threshold
-function cleanupStaleAircraft() {
-    const now = Date.now();
-    for (const [id, entry] of aircraftMarkers) {
-        if (now - entry.lastTs > 30 * 1000) removeAircraftSVG(id);
-    }
 }
 
 // helper to compute shortest angle difference in degrees
@@ -551,7 +540,6 @@ function aircraftRenderLoop(now) {
         entry.iconGroup.setAttribute('transform', `rotate(${-entry.state.heading}) scale(0.0625) translate(-256, -256)`);
     }
 
-    if (Math.random() < 0.01) cleanupStaleAircraft();
 }
 
 function applyCRTEffect(el, { flicker = true, glow = true } = {}) {
@@ -602,8 +590,7 @@ function connectWS() {
     ws.onclose = (ev) => {
         console.log('WS closed', ev);
         if (typeof showMessage === 'function') showMessage('Aircraft tracking disconnected', 'warning');
-        // clear all markers on disconnect
-        clearAllAircraftSVG();
+        // Keep the last known tracks until the server supplies a fresh snapshot.
         scheduleReconnect();
     };
 
@@ -614,11 +601,7 @@ function connectWS() {
 }
 
 function scheduleReconnect() {
-    if (reconnectAttempts >= maxReconnectAttempts) {
-        if (typeof showMessage === 'function') showMessage('Failed to reconnect to aircraft tracking', 'error');
-        return;
-    }
-    const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), 30000);
+    const delay = Math.min(1000 * 2 ** Math.min(reconnectAttempts, 5), 30000);
     reconnectAttempts++;
     console.log(`Reconnect attempt ${reconnectAttempts} in ${delay}ms`);
     reconnectTimeout = setTimeout(() => connectWS(), delay);
@@ -627,28 +610,27 @@ function scheduleReconnect() {
 function handleWSMessage(msg) {
     switch (msg.type) {
         case 'initial_data':
-            if (Array.isArray(msg.aircraft)) {
-                // populate store first, then create markers from stored/merged objects
-                msg.aircraft.forEach(a => {
-                    const stored = addOrUpdateAircraftInStore(a);
-                    if (stored) upsertSVGPlane(stored);
-                });
+        case 'aircraft_update': {
+            if (!Array.isArray(msg.aircraft)) break;
+            const snapshotIds = msg.type === 'initial_data' ? new Set() : null;
+            for (const aircraft of msg.aircraft) {
+                const stored = addOrUpdateAircraftInStore(aircraft);
+                if (!stored) continue;
+                snapshotIds?.add(stored.id);
+                upsertSVGPlane(stored);
+            }
+            if (snapshotIds) {
+                for (const id of window.aircraftMap.keys()) {
+                    if (!snapshotIds.has(id)) removeAircraftSVG(id);
+                }
             }
             break;
-        case 'aircraft_update':
-            if (Array.isArray(msg.aircraft)) {
-                msg.aircraft.forEach(a => {
-                    const stored = addOrUpdateAircraftInStore(a);
-                    if (stored) upsertSVGPlane(stored);
-                });
-            }
-            break;
+        }
         case 'aircraft_removed':
             if (msg.id) removeAircraftSVG(msg.id);
             break;
         case 'server_shutdown':
             if (typeof showMessage === 'function') showMessage('Server is shutting down', 'warning');
-            clearAllAircraftSVG();
             break;
         default:
             console.log('Unknown WS msg type', msg.type);
@@ -671,18 +653,6 @@ function removeAircraftSVG(id) {
     }
 }
 
-
-function clearAllAircraftSVG() {
-    aircraftMarkers.forEach((entry, id) => {
-        if (entry.g && entry.g.parentNode) entry.g.parentNode.removeChild(entry.g);
-    });
-    aircraftMarkers.clear();
-    flightTrailLayer.replaceChildren();
-    // clear store
-    if (window.aircraftMap) window.aircraftMap.clear();
-    window.aircraftList = [];
-    if (typeof closeAircraftPanel === 'function') closeAircraftPanel();
-}
 
 // Expose debug function similar to your original
 window.checkAircraftStatus = () => {
