@@ -29,6 +29,12 @@ let ws = null;
 let reconnectAttempts = 0;
 let reconnectTimeout = null;
 const RENDER_WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + 'horizon-backend-4f8h.onrender.com/ws/aircraft';
+const AIRCRAFT_SNAPSHOT_URL = 'https://horizon-backend-4f8h.onrender.com/api/aircraft';
+const iconRequests = new Map();
+let lastSocketReport = -Infinity;
+let socketReportVersion = 0;
+let snapshotPending = false;
+let snapshotTimer;
 
 const aircraftIcons = {
     fighter: ['A10', 'MG21', 'MG37'],
@@ -377,6 +383,17 @@ window.addEventListener('popstate', (ev) => {
     focusAircraftFromURL();
 });
 
+function getCachedAircraftIcon(url) {
+    if (!iconRequests.has(url)) {
+        const request = getPathFromSVG(url).catch(error => {
+            iconRequests.delete(url);
+            throw error;
+        });
+        iconRequests.set(url, request);
+    }
+    return iconRequests.get(url);
+}
+
 async function getPathFromSVG(url) {
     const res = await fetch(url);
     if (!res.ok) throw new Error('Aircraft icon could not load: ' + res.status);
@@ -544,7 +561,7 @@ function upsertSVGPlane(aircraft) {
         updateTrailEndpoint(entry);
 
         const category = getAircraftCategory(aircraft.icao || getGameAircraft(aircraft)?.icao);
-        getPathFromSVG(getAircraftIcon(category)).then(pathData => {
+        getCachedAircraftIcon(getAircraftIcon(category)).then(pathData => {
             if (!pathData?.d) return;
             icon.setAttribute('d', pathData.d);
             if (pathData.transform) icon.setAttribute('transform', pathData.transform);
@@ -596,8 +613,31 @@ function removeCRTEffect(el) {
 
 
 // WebSocket helpers (similar reconnect/backoff logic you provided)
+async function loadAircraftSnapshot() {
+    if (snapshotPending || performance.now() - lastSocketReport < 15000) return;
+    snapshotPending = true;
+    const version = socketReportVersion;
+    try {
+        const response = await fetch(AIRCRAFT_SNAPSHOT_URL, {
+            cache: 'no-store',
+            signal: AbortSignal.timeout(8000)
+        });
+        if (!response.ok) return;
+        const { ok, aircraft } = await response.json();
+        if (ok && Array.isArray(aircraft) && version === socketReportVersion) {
+            handleWSMessage({ type: 'initial_data', aircraft });
+        }
+    } catch (error) {
+        console.warn('Aircraft snapshot unavailable', error);
+    } finally {
+        snapshotPending = false;
+    }
+}
+
 function initializeAircraftTracking() {
     connectWS();
+    loadAircraftSnapshot();
+    snapshotTimer = setInterval(loadAircraftSnapshot, 5000);
     requestAnimationFrame(aircraftRenderLoop);
 }
 
@@ -624,13 +664,19 @@ function connectWS() {
         try { data = JSON.parse(ev.data); }
         catch (e) { console.error('WS parse error', e); return; }
 
-        handleWSMessage(data);
+        if (['initial_data', 'aircraft_update', 'aircraft_removed'].includes(data?.type)) {
+            lastSocketReport = performance.now();
+            socketReportVersion++;
+        }
+        if (data && typeof data.type === 'string') handleWSMessage(data);
     };
 
     ws.onclose = (ev) => {
         console.log('WS closed', ev);
         if (typeof showMessage === 'function') showMessage('Aircraft tracking disconnected', 'warning');
         // Keep the last known tracks until the server supplies a fresh snapshot.
+        lastSocketReport = -Infinity;
+        loadAircraftSnapshot();
         scheduleReconnect();
     };
 
@@ -709,6 +755,7 @@ window.checkAircraftStatus = () => {
 window.addEventListener('beforeunload', () => {
     if (ws) ws.close();
     if (reconnectTimeout) clearTimeout(reconnectTimeout);
+    clearInterval(snapshotTimer);
 });
 
 // Make showAircraftDetails globally available if it exists in other code

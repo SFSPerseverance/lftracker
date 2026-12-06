@@ -532,7 +532,7 @@ body[data-appearance="atc"] {
     position: absolute;
     right: 8px;
     bottom: 8px;
-    width: min(610px, 72%);
+    width: min(196px, 72%);
     height: auto;
     image-rendering: pixelated;
     pointer-events: none;
@@ -564,4 +564,16 @@ body[data-appearance="atc"] {
 
 :is(.directory, #aircraft-panel, #airport-panel)::-webkit-scrollbar-button:vertical:single-button:active {
     border-color: #555 #fff #fff #555;
+}
+
+.text-filters {
+    position: absolute;
+    pointer-events: none;
+}
+
+:is(.directory button, .directory p, .directory summary, .directory h2, #map-heading,
+    #airport-name, #aircraft-callsign, #aircraft-type, #aircraft-airline, #aircraft-pilot,
+    #airport-details dt, #airport-details dd, #flight-telemetry dt, #flight-telemetry dd,
+    .aircraft-callsign-label, .airport-marker text) {
+    filter: url(#hard-text-edge);
 }

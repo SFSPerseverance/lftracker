@@ -17,6 +17,15 @@
 </head>
 
 <body data-appearance="terrain">
+  <svg class="text-filters" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="hard-text-edge">
+        <feComponentTransfer>
+          <feFuncA type="discrete" tableValues="0 1" />
+        </feComponentTransfer>
+      </filter>
+    </defs>
+  </svg>
   <main class="tracker-directory">
     <details class="directory" open>
       <summary>Flight directory</summary>
@@ -36,7 +45,7 @@
           <g id="flight-trails" aria-hidden="true"></g>
           <g id="airport-layer" aria-label="Airports"></g>
         </svg>
-        <img class="map-logo" src="assets/legacyflight-quarter.png" width="610" height="125" alt="LegacyFlight" />
+        <img class="map-logo" src="assets/legacyflight-pixel.png" width="196" height="40" alt="LegacyFlight" />
       </div>
     </div>
     <aside id="airport-panel" aria-labelledby="airport-name" hidden>
