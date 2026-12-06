@@ -594,3 +594,12 @@ body[data-appearance="atc"] {
 #aircraft-image-container img {
     filter: url(#indexed-photo);
 }
+
+#ocean-dither {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    image-rendering: pixelated;
+}
