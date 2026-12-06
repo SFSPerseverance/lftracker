@@ -90,8 +90,10 @@ function initializeMap() {
 }
 
 function clampMapAxis(value, origin, mapSize, viewSize) {
-    if (viewSize >= mapSize) return origin + (mapSize - viewSize) / 2;
-    return clamp(value, origin, origin + mapSize - viewSize);
+    // Limit the camera center to a region five map widths or heights across.
+    const extra = mapSize * 2;
+    const center = clamp(value + viewSize / 2, origin - extra, origin + mapSize + extra);
+    return center - viewSize / 2;
 }
 
 function setViewport(x, y, w, h) {
@@ -165,7 +167,7 @@ function enableMapNavigation() {
             suppressClick = true;
             if (span > 0) zoomAt(origin.x, origin.y, distance(after) / span);
             panMap(target.x - origin.x, target.y - origin.y);
-        } else if (currentScale > MIN_SCALE && (next.x !== previous.x || next.y !== previous.y)) {
+        } else if (next.x !== previous.x || next.y !== previous.y) {
             suppressClick = true;
             panMap(next.x - previous.x, next.y - previous.y);
         }
