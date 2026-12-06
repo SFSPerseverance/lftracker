@@ -1,5 +1,5 @@
 :root {
-    color-scheme: dark;
+    color-scheme: light;
     font-family: "Times New Roman", Times, serif;
 }
 
@@ -42,20 +42,15 @@ body[data-appearance="terrain"] {
     pointer-events: none;
 }
 
-#map-container::after {
-    position: absolute;
-    inset: 0;
-    background: repeating-linear-gradient(transparent 0 3px, rgb(0 0 0 / 8%) 3px 4px);
-    pointer-events: none;
-    content: "";
-}
-
 :is(#aircraft-panel, #airport-panel) {
+    --console: #eeeeee;
+    --ink: #000000;
+    --accent: #000000;
+    --secondary: #808080;
     box-sizing: border-box;
     background: var(--console);
     color: var(--ink);
-    border: 1px solid var(--accent);
-    box-shadow: 3px 3px 0 var(--secondary);
+    border: 1px solid var(--secondary);
     border-radius: 0;
 }
 
@@ -67,7 +62,6 @@ body[data-appearance="terrain"] {
 :is(#aircraft-panel, #airport-panel) {
     top: var(--panel-offset);
     z-index: 10;
-    backdrop-filter: none;
     font-family: inherit;
 }
 
@@ -85,12 +79,6 @@ body[data-appearance="terrain"] {
 .icao-badge {
     background: var(--console);
     color: var(--accent);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    :is(#aircraft-panel, #airport-panel) {
-        transition: none;
-    }
 }
 
 .airport-marker circle {
@@ -114,7 +102,7 @@ body[data-appearance="terrain"] {
     margin: 16px 0;
     padding: 12px 0;
     border-block: 1px solid var(--secondary);
-    font-size: 0.875rem;
+    font-size: 1rem;
 }
 
 :is(#flight-telemetry, #airport-details) dt {
@@ -172,7 +160,7 @@ body[data-appearance="terrain"] {
     margin: 0;
     padding-right: 36px;
     color: var(--accent);
-    font-size: 1.125rem;
+    font-size: 1.25rem;
 }
 
 #airport-panel-close {
