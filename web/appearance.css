@@ -393,19 +393,15 @@ body[data-appearance="atc"] {
     .directory { max-height: 30dvh; }
 }
 
-/* Selected details occupy a grid column instead of floating over the map. */
-.tracker-directory:has(#aircraft-panel.open, #airport-panel:not([hidden])) {
-    grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr) clamp(15rem, 24vw, 22rem);
-}
-
+/* Details float above the right edge without changing the map grid. */
 .tracker-directory :is(#aircraft-panel, #airport-panel) {
     --console: #ffffff;
     --ink: #000000;
     --accent: #000080;
     --secondary: #808080;
-    position: relative;
-    inset: auto;
-    width: auto;
+    position: fixed;
+    inset: 9px 9px 9px auto;
+    width: clamp(15rem, 24vw, 22rem);
     max-height: none;
     min-width: 0;
     min-height: 0;
@@ -518,16 +514,16 @@ body[data-appearance="atc"] {
 }
 
 @media (max-width: 900px) {
-    .tracker-directory,
-    .tracker-directory:has(#aircraft-panel.open, #airport-panel:not([hidden])) {
+    .tracker-directory {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto minmax(0, 1fr);
-        grid-auto-rows: auto;
     }
 
     .directory { max-height: 26dvh; }
 
     .tracker-directory :is(#aircraft-panel, #airport-panel) {
+        top: auto;
+        width: min(22rem, calc(100vw - 18px));
         max-height: 32dvh;
     }
 }
