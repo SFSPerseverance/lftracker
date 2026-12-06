@@ -332,3 +332,95 @@ body[data-appearance="terrain"] {
 .settings-menu .server-filter-label {
     margin-top: 12px;
 }
+
+body[data-appearance="atc"] {
+    --console: #101b25;
+    --ink: #edf7ff;
+    --accent: #70ebd1;
+    --secondary: #3c6170;
+    --sea: #07111b;
+}
+
+[data-appearance="atc"] #map-container {
+    background-image:
+        linear-gradient(rgb(75 136 153 / 12%) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(75 136 153 / 12%) 1px, transparent 1px);
+    background-size: 64px 64px;
+}
+
+[data-appearance="atc"] #map-container::after {
+    content: none;
+}
+
+[data-appearance="atc"] #map-artwork {
+    filter: grayscale(1) brightness(.42) sepia(.35) hue-rotate(145deg);
+    opacity: .63;
+}
+
+[data-appearance="atc"] .tracker-toolbar h1,
+[data-appearance="atc"] #settings summary,
+[data-appearance="atc"] .settings-menu,
+[data-appearance="atc"] :is(#aircraft-panel, #airport-panel) {
+    box-shadow: none;
+}
+
+.atc-target,
+[data-appearance="atc"] .aircraft-silhouette,
+[data-appearance="atc"] .aircraft-callsign-label {
+    display: none;
+}
+
+[data-appearance="atc"] .atc-target {
+    display: inline;
+    --target-ink: #9af4df;
+}
+
+[data-appearance="atc"] .is-selected .atc-target {
+    --target-ink: #ffcd83;
+}
+
+.atc-leader {
+    stroke: var(--target-ink);
+    stroke-opacity: .75;
+    pointer-events: none;
+}
+
+.atc-position {
+    fill: #0c212a;
+    stroke: var(--target-ink);
+    stroke-width: 1.5;
+}
+
+.atc-block {
+    cursor: grab;
+    touch-action: none;
+    outline: none;
+}
+
+.atc-block:active {
+    cursor: grabbing;
+}
+
+.atc-face {
+    fill: #0c1a25;
+    stroke: var(--target-ink);
+    stroke-opacity: .65;
+}
+
+.atc-block:hover .atc-face,
+.atc-block:focus-visible .atc-face {
+    stroke-opacity: 1;
+    stroke-width: 2;
+}
+
+.atc-block text {
+    fill: #c1d9e6;
+    font: 11px "Courier New", monospace;
+    pointer-events: none;
+    white-space: pre;
+}
+
+.atc-block .atc-identification {
+    fill: var(--target-ink);
+    font-weight: bold;
+}

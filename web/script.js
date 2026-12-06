@@ -78,6 +78,7 @@ function getAircraftFromQuery() {
 }
 
 const appearancePaths = new Map([
+    ['atc', 'assets/retro.svg'],
     ['retro', 'assets/retro.svg'],
     ['crt', 'assets/crt.svg'],
     ['terrain', 'assets/terrain-map.svg'],
@@ -346,6 +347,7 @@ function updateAircraftVisibility(entry) {
     const visible = aircraftMatchesServer(entry.raw);
     const selected = String(window.selectedAircraft?.id) === String(entry.raw.id);
     entry.g.setAttribute('display', visible ? 'inline' : 'none');
+    entry.g.classList.toggle('is-selected', selected);
     entry.trail.setAttribute('display', visible && selected ? 'inline' : 'none');
 }
 
@@ -571,6 +573,7 @@ function upsertSVGPlane(aircraft) {
         icon.setAttribute('d', 'M256 20 L390 440 L256 352 L122 440 Z');
         iconGroup.append(icon);
 
+        iconGroup.setAttribute('class', 'aircraft-silhouette');
         const label = document.createElementNS(svgNS, 'text');
         label.setAttribute('class', 'aircraft-callsign-label');
         label.setAttribute('y', '-22');
@@ -584,6 +587,7 @@ function upsertSVGPlane(aircraft) {
             event.stopPropagation();
         });
 
+        const atcBlock = createAtcBlock(id, g);
         const trail = document.createElementNS(svgNS, 'g');
         const liveTrail = document.createElementNS(svgNS, 'line');
         liveTrail.setAttribute('class', 'flight-trail-' + trailBand(target.altitude));
@@ -592,7 +596,7 @@ function upsertSVGPlane(aircraft) {
         svgEl.append(g);
 
         entry = {
-            g, iconGroup, icon, label, title, trail, liveTrail,
+            g, iconGroup, icon, label, title, trail, liveTrail, atcBlock,
             state: { ...target },
             target,
             startedAt: now,
@@ -622,6 +626,7 @@ function upsertSVGPlane(aircraft) {
     updateAircraftVisibility(entry);
     const model = getGameAircraft(aircraft);
     entry.label.textContent = aircraft.callsign || '';
+    entry.atcBlock.update(aircraft, model?.icao);
     entry.title.textContent = [aircraft.callsign, model?.name || aircraft.icao].filter(Boolean).join(' · ');
 }
 
