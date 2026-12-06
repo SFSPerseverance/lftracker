@@ -25,7 +25,7 @@ body[data-appearance="terrain"] {
     --ink: #fff9e7;
     --accent: #ffd180;
     --secondary: #a7e4dc;
-    --sea: #658395;
+    --sea: #3d5064;
 }
 
 #map-container {
@@ -38,8 +38,10 @@ body[data-appearance="terrain"] {
     height: 100%;
 }
 
-#map-artwork {
+#map-artwork,
+#map-ocean {
     pointer-events: none;
+    image-rendering: pixelated;
 }
 
 :is(#aircraft-panel, #airport-panel) {
@@ -401,7 +403,7 @@ body[data-appearance="atc"] {
     --secondary: #808080;
     position: fixed;
     inset: 9px 9px 9px auto;
-    width: clamp(15rem, 24vw, 22rem);
+    width: var(--detail-width);
     max-height: none;
     min-width: 0;
     min-height: 0;
@@ -534,7 +536,6 @@ body[data-appearance="atc"] {
     bottom: 8px;
     width: min(196px, 72%);
     height: auto;
-    image-rendering: pixelated;
     pointer-events: none;
     user-select: none;
 }
@@ -576,4 +577,17 @@ body[data-appearance="atc"] {
     #airport-details dt, #airport-details dd, #flight-telemetry dt, #flight-telemetry dd,
     .aircraft-callsign-label, .airport-marker text) {
     filter: url(#hard-text-edge);
+}
+
+.tracker-directory { --detail-width: clamp(15rem, 24vw, 22rem); }
+
+.tracker-directory:has(#aircraft-panel.open, #airport-panel:not([hidden])) .map-logo {
+    right: calc(var(--detail-width) + 10px);
+}
+
+@media (max-width: 900px) {
+    .tracker-directory:has(#aircraft-panel.open, #airport-panel:not([hidden])) .map-logo {
+        right: 8px;
+        bottom: calc(32dvh + 10px);
+    }
 }
