@@ -11,6 +11,10 @@
 const container = document.getElementById('map-container');
 const svgEl = document.getElementById('map-viewport');
 const airportLayer = document.getElementById('airport-layer');
+const airportDirectory = document.getElementById('airport-directory');
+const aircraftDirectory = document.getElementById('aircraft-directory');
+const directoryEmpty = document.getElementById('directory-empty');
+let directorySignature = '';
 const flightTrailLayer = document.getElementById('flight-trails');
 const MAX_TRAIL_SEGMENTS = 120;
 let origVB = null;     // {x,y,w,h} original viewBox
@@ -81,7 +85,7 @@ function initializeMap() {
     installAirportMarkers();
     onResize();
     enableMapNavigation();
-    window.addEventListener('resize', onResize);
+    new ResizeObserver(onResize).observe(container);
     initializeAircraftTracking();
 }
 
@@ -227,6 +231,36 @@ function installAirportMarkers() {
         label.textContent = airport.code;
         marker.append(title, hitArea, pin, label);
         airportLayer.append(marker);
+        appendDirectoryItem(airportDirectory, airport.name, () => showAirportDetails(airport, marker));
+    }
+}
+
+function appendDirectoryItem(list, name, activate) {
+    const row = document.createElement('li');
+    const control = document.createElement('button');
+    control.type = 'button';
+    control.textContent = name;
+    control.addEventListener('click', activate);
+    row.append(control);
+    list.append(row);
+}
+
+function refreshAircraftDirectory() {
+    const entries = Array.from(aircraftMarkers, ([id, { raw }]) => ({
+        id,
+        name: raw.callsign || raw.icao || 'Unknown aircraft'
+    })).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+    const signature = JSON.stringify(entries);
+    if (signature === directorySignature) return;
+    directorySignature = signature;
+
+    aircraftDirectory.replaceChildren();
+    directoryEmpty.hidden = entries.length > 0;
+    for (const { id, name } of entries) {
+        appendDirectoryItem(aircraftDirectory, name, () => {
+            const aircraft = findAircraftById(id);
+            if (aircraft) showAircraftDetails(aircraft);
+        });
     }
 }
 
@@ -624,10 +658,12 @@ function handleWSMessage(msg) {
                     if (!snapshotIds.has(id)) removeAircraftSVG(id);
                 }
             }
+            refreshAircraftDirectory();
             break;
         }
         case 'aircraft_removed':
             if (msg.id) removeAircraftSVG(msg.id);
+            refreshAircraftDirectory();
             break;
         case 'server_shutdown':
             if (typeof showMessage === 'function') showMessage('Server is shutting down', 'warning');

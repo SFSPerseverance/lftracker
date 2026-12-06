@@ -17,13 +17,28 @@
 </head>
 
 <body data-appearance="terrain">
-  <div id="map-container" role="region" aria-label="Flight map">
-    <svg id="map-viewport" viewBox="0 0 1231 1231">
-      <image id="map-artwork" href="assets/terrain-map.svg" width="1231" height="1231" />
-      <g id="flight-trails" aria-hidden="true"></g>
-      <g id="airport-layer" aria-label="Airports"></g>
-    </svg>
-  </div>
+  <main class="tracker-directory">
+    <details class="directory" open>
+      <summary>Flight directory</summary>
+      <div class="directory-content">
+        <h2 id="aircraft-directory-heading">Aircraft</h2>
+        <p id="directory-empty">No aircraft to display.</p>
+        <ul id="aircraft-directory" aria-labelledby="aircraft-directory-heading"></ul>
+        <h2 id="airport-directory-heading">Airports</h2>
+        <ul id="airport-directory" aria-labelledby="airport-directory-heading"></ul>
+      </div>
+    </details>
+    <div class="map-frame">
+      <h2 id="map-heading">Flight map</h2>
+      <div id="map-container" role="region" aria-labelledby="map-heading">
+        <svg id="map-viewport" viewBox="0 0 1231 1231">
+          <image id="map-artwork" href="assets/terrain-map.svg" width="1231" height="1231" />
+          <g id="flight-trails" aria-hidden="true"></g>
+          <g id="airport-layer" aria-label="Airports"></g>
+        </svg>
+      </div>
+    </div>
+  </main>
 
   <aside id="airport-panel" aria-labelledby="airport-name" hidden>
     <h2 id="airport-name"></h2>
