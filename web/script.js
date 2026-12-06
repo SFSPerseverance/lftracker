@@ -12,9 +12,6 @@ const container = document.getElementById('map-container');
 const svgEl = document.getElementById('map-viewport');
 const airportLayer = document.getElementById('airport-layer');
 const flightTrailLayer = document.getElementById('flight-trails');
-const trailLegend = document.getElementById('trail-legend');
-const serverFilter = document.getElementById('server-filter');
-const recordedServerIds = new Set();
 const MAX_TRAIL_SEGMENTS = 120;
 let origVB = null;     // {x,y,w,h} original viewBox
 let curVB = null;      // current viewBox being displayed
@@ -77,85 +74,11 @@ function getAircraftFromQuery() {
     return params.get('aircraft');
 }
 
-const appearancePaths = new Map([
-    ['atc', 'assets/retro.svg'],
-    ['retro', 'assets/retro.svg'],
-    ['crt', 'assets/crt.svg'],
-    ['terrain', 'assets/terrain-map.svg'],
-]);
-const appearanceKey = 'lftracker.mapAppearance';
-const appearanceSelect = document.getElementById('map-appearance');
-const appearanceStatus = document.getElementById('appearance-status');
-const mapArtwork = document.getElementById('map-artwork');
-const settings = document.getElementById('settings');
-
-function restoreAppearance() {
-    try {
-        return localStorage.getItem(appearanceKey);
-    } catch {
-        return null;
-    }
-}
-
-function applyAppearance(appearance) {
-    document.body.dataset.appearance = appearance;
-    appearanceSelect.value = appearance;
-    mapArtwork.setAttribute('href', appearancePaths.get(appearance));
-}
-
-function enableAppearanceSettings() {
-    const saved = restoreAppearance();
-    let active = appearancePaths.has(saved) ? saved : 'retro';
-    let pending;
-    applyAppearance(active);
-
-    mapArtwork.addEventListener('error', () => {
-        appearanceStatus.textContent = 'Map artwork could not load. Choose another appearance or try again.';
-        appearanceStatus.hidden = false;
-    });
-
-    appearanceSelect.addEventListener('change', async () => {
-        const next = appearanceSelect.value;
-        const preview = new Image();
-        pending = preview;
-        preview.src = appearancePaths.get(next);
-        appearanceStatus.hidden = true;
-
-        try {
-            await preview.decode();
-        } catch {
-            if (pending !== preview) return;
-            appearanceSelect.value = active;
-            appearanceStatus.textContent = 'That map could not load. Try again.';
-            appearanceStatus.hidden = false;
-            return;
-        }
-
-        if (pending !== preview) return;
-        applyAppearance(next);
-        active = next;
-        try {
-            localStorage.setItem(appearanceKey, next);
-        } catch {
-            // The selected appearance still applies for this visit.
-        }
-    });
-
-    settings.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && settings.open) {
-            settings.open = false;
-            settings.querySelector('summary').focus();
-        }
-    });
-}
-
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function initializeMap() {
     const { x, y, width, height } = svgEl.viewBox.baseVal;
     origVB = { x, y, w: width, h: height };
-    enableAppearanceSettings();
-    serverFilter.addEventListener('change', applyServerFilter);
     installAirportMarkers();
     onResize();
     enableMapNavigation();
@@ -328,41 +251,14 @@ function getAircraftServerId(aircraft) {
     return String(aircraft?.serverId ?? '').trim();
 }
 
-function recordServerId(aircraft) {
-    const id = getAircraftServerId(aircraft);
-    if (!id || recordedServerIds.has(id)) return;
-    recordedServerIds.add(id);
-
-    const option = document.createElement('option');
-    option.value = id;
-    option.textContent = id;
-    serverFilter.append(option);
-}
-
-function aircraftMatchesServer(aircraft) {
-    return !serverFilter.value || getAircraftServerId(aircraft) === serverFilter.value;
-}
-
 function updateAircraftVisibility(entry) {
-    const visible = aircraftMatchesServer(entry.raw);
     const selected = String(window.selectedAircraft?.id) === String(entry.raw.id);
-    entry.g.setAttribute('display', visible ? 'inline' : 'none');
     entry.g.classList.toggle('is-selected', selected);
-    entry.trail.setAttribute('display', visible && selected ? 'inline' : 'none');
+    entry.trail.setAttribute('display', selected ? 'inline' : 'none');
 }
 
 function refreshAircraftVisibility() {
     for (const entry of aircraftMarkers.values()) updateAircraftVisibility(entry);
-    trailLegend.hidden = !window.selectedAircraft;
-}
-
-function applyServerFilter() {
-    const selected = window.selectedAircraft;
-    if (selected && !aircraftMatchesServer(window.aircraftMap.get(String(selected.id)) || selected)) {
-        closeAircraftPanel();
-    } else {
-        refreshAircraftVisibility();
-    }
 }
 
 // helper: add or merge aircraft into store and update array view
@@ -380,7 +276,6 @@ function addOrUpdateAircraftInStore(incoming) {
     if (merged.heading != null) merged.heading = Number(merged.heading);
     // store
     window.aircraftMap.set(id, merged);
-    recordServerId(merged);
     // keep list view in sync
     window.aircraftList = Array.from(window.aircraftMap.values());
     return merged;
@@ -619,10 +514,7 @@ function upsertSVGPlane(aircraft) {
         }).catch(console.warn);
     }
 
-    if (String(window.selectedAircraft?.id) === id) {
-        if (aircraftMatchesServer(aircraft)) window.refreshFlightTelemetry?.(aircraft);
-        else closeAircraftPanel();
-    }
+    if (String(window.selectedAircraft?.id) === id) window.refreshFlightTelemetry?.(aircraft);
     updateAircraftVisibility(entry);
     const model = getGameAircraft(aircraft);
     entry.label.textContent = aircraft.callsign || '';

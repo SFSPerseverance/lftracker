@@ -32,7 +32,7 @@ html, body {
     transition: left 0.36s cubic-bezier(0.4, 0.0, 0.2, 1);
     overflow-y: auto;
     overflow-x: hidden; /* prevent internal horizontal scrollbar */
-    font-family: 'Press Start 2P', cursive;
+    font-family: inherit;
     color: white;
     -webkit-tap-highlight-color: transparent;
 }
@@ -185,12 +185,12 @@ html, body {
     position: absolute;
     top: 12px;
     right: 12px;
-    background: rgba(0,0,0,0.12);
+    background: transparent;
     border: none;
     color: rgb(255, 170, 0);
     font-size: 20px;
     cursor: pointer;
-    font-family: Arial, sans-serif;
+    font-family: inherit;
     width: 44px;
     height: 44px;
     display: inline-flex;
@@ -204,7 +204,7 @@ html, body {
 
 #aircraft-panel-close:hover {
     color: white;
-    background: rgba(255,255,255,0.02);
+    background: transparent;
 }
 
 /* Small screens: make the panel use most of the width but keep 24px gap */
