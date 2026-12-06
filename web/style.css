@@ -4,7 +4,7 @@ html, body {
   width: 100%;
   margin: 0;
   padding: 0;
-  background: #eef2f5;
+  background: #ffffff;
   overflow: hidden;
   -webkit-font-smoothing: none;
 }
@@ -17,7 +17,7 @@ html, body {
   cursor: default;
   touch-action: none;          /* JS handles touch pan/zoom */
   box-sizing: border-box;
-  background: #7C96A7;         /* ocean color behind islands */
+  background: #669999;         /* ocean color behind islands */
   position: relative;
 }
 

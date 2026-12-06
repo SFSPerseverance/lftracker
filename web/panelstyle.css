@@ -22,7 +22,7 @@ html, body {
     bottom: var(--panel-offset);
     height: auto;
 
-    border: 3px solid rgb(255, 170, 0);
+    border: 3px solid #ff9900;
     border-radius: 0;
     padding: 20px;
     box-sizing: border-box;
@@ -91,8 +91,8 @@ html, body {
 #aircraft-image-container {
     width: 100%;
     aspect-ratio: 16 / 9;
-    background-color: #fff;
-    border: 2px solid rgb(255, 170, 0);
+    background-color: #ffffff;
+    border: 2px solid #ff9900;
     border-radius: 0;
     margin-bottom: 16px;
     display: flex;
@@ -112,7 +112,7 @@ html, body {
 /* Placeholder text for no image */
 #aircraft-image-container div {
     font-size: 1rem;
-    color: rgb(100, 100, 100);
+    color: #666666;
 }
 
 /* Aircraft type */
@@ -125,7 +125,7 @@ html, body {
 
 .type-text {
     font-size: 1rem;
-    color: rgb(255,255,255);
+    color: #ffffff;
 }
 
 .type-badge { 
@@ -140,7 +140,7 @@ html, body {
     color: white;
     padding: 4px 8px;
     border-radius: 0;
-    border: 2px solid rgb(255,170,0);
+    border: 2px solid #ff9900;
     font-weight: bold;
     font-size: 1rem;
     white-space: nowrap;
@@ -151,7 +151,7 @@ html, body {
 
 .airframe-text {
     font-size: 1rem;
-    color: rgb(255, 255, 255);
+    color: #ffffff;
 }
 
 /* Operator/airline */
@@ -167,7 +167,7 @@ html, body {
 
 .operator-text {
     font-size: 1rem;
-    color: rgba(255,255,255,0.9);
+    color: #ffffff;
 }
 
 .operator-badge { 
@@ -181,7 +181,7 @@ html, body {
     right: 12px;
     background: transparent;
     border: none;
-    color: rgb(255, 170, 0);
+    color: #ff9900;
     font-size: 20px;
     cursor: pointer;
     font-family: inherit;
@@ -197,7 +197,7 @@ html, body {
 }
 
 #aircraft-panel-close:hover {
-    color: #000;
+    color: #000000;
     background: transparent;
 }
 
