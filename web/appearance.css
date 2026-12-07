@@ -1,6 +1,8 @@
 :root {
     color-scheme: light;
     font-family: "Times New Roman", Times, serif;
+    font-size: 17px;
+    line-height: 1.35;
 }
 
 body {
@@ -93,7 +95,7 @@ body[data-appearance="terrain"] {
     stroke: var(--console);
     stroke-width: 3px;
     paint-order: stroke;
-    font: bold 12px "Times New Roman", Times, serif;
+    font: bold 14px "Times New Roman", Times, serif;
 }
 
 :is(#flight-telemetry, #airport-details) {
@@ -210,7 +212,7 @@ body[data-appearance="terrain"] {
     stroke: var(--console);
     stroke-width: 1.5px;
     paint-order: stroke;
-    font: bold 12px "Times New Roman", Times, serif;
+    font: bold 15px "Times New Roman", Times, serif;
 }
 
 body[data-appearance="atc"] {
@@ -497,9 +499,14 @@ body[data-appearance="atc"] {
 
 .airport-marker text,
 .aircraft-callsign-label {
-    fill: #000099;
-    stroke: #ffffff;
+    fill: #fff;
+    stroke: #006;
+    stroke-width: 2px;
+    stroke-linejoin: round;
+    paint-order: stroke;
 }
+
+.airport-marker text { fill: #ffc; }
 
 .aircraft-silhouette path {
     fill: #000099;
@@ -511,7 +518,8 @@ body[data-appearance="atc"] {
 }
 
 .is-selected .aircraft-callsign-label {
-    fill: #990000;
+    fill: #fff;
+    stroke: #900;
 }
 
 @media (max-width: 900px) {
@@ -571,25 +579,6 @@ body[data-appearance="atc"] {
     pointer-events: none;
 }
 
-:is(.directory button, .directory p, .directory summary, .directory h2, #map-heading,
-    #airport-name, #aircraft-callsign, #aircraft-type, #aircraft-airline, #aircraft-pilot,
-    #airport-details dt, #airport-details dd, #flight-telemetry dt, #flight-telemetry dd,
-    .aircraft-callsign-label, .airport-marker text) {
-    filter: url(#hard-text-edge);
-}
-
-.tracker-directory { --detail-width: clamp(15rem, 24vw, 22rem); }
-
-.tracker-directory:has(#aircraft-panel.open, #airport-panel:not([hidden])) .map-logo {
-    right: calc(var(--detail-width) + 10px);
-}
-
-@media (max-width: 900px) {
-    .tracker-directory:has(#aircraft-panel.open, #airport-panel:not([hidden])) .map-logo {
-        right: 8px;
-        bottom: calc(32dvh + 10px);
-    }
-}
 
 #aircraft-image-container img {
     filter: url(#indexed-photo);
@@ -687,3 +676,16 @@ body[data-appearance="atc"] {
     min-height: 32px;
 }
 #aircraft-photo-gallery button[aria-pressed="true"] { font-weight: bold; }
+
+.map-frame #map-container {
+    outline: 1px solid #006;
+    outline-offset: -1px;
+}
+
+.directory-content li {
+    line-height: 1.4;
+}
+
+:is(#aircraft-panel, #airport-panel) :is(dt, dd) {
+    line-height: 1.3;
+}

@@ -609,7 +609,7 @@ function upsertSVGPlane(aircraft) {
         iconGroup.setAttribute('class', 'aircraft-silhouette');
         const label = document.createElementNS(svgNS, 'text');
         label.setAttribute('class', 'aircraft-callsign-label');
-        label.setAttribute('y', '-22');
+        label.setAttribute('y', '-24');
         label.setAttribute('text-anchor', 'middle');
         const title = document.createElementNS(svgNS, 'title');
         g.append(title, iconGroup, label);
