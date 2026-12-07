@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>LFTracker</title>
   <link rel="stylesheet" href="web/style.css" />
   <link rel="stylesheet" href="web/panelstyle.css">
@@ -45,7 +45,14 @@
       </div>
     </details>
     <div class="map-frame">
-      <h2 id="map-heading">Flight map</h2>
+      <header class="map-heading-row">
+        <h2 id="map-heading">Flight map</h2>
+        <div class="map-zoom-controls" aria-label="Map controls" role="group">
+          <button type="button" id="map-zoom-out" aria-label="Zoom out">−</button>
+          <button type="button" id="map-zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" id="map-reset">Reset</button>
+        </div>
+      </header>
       <div id="map-container" role="region" aria-labelledby="map-heading">
         <canvas id="ocean-dither" aria-hidden="true"></canvas>
         <svg id="map-viewport" viewBox="0 0 1231 1231">
