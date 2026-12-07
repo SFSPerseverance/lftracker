@@ -91,6 +91,10 @@ function initializeMap() {
     installAirportMarkers();
     onResize();
     enableMapNavigation();
+    enableMapButtons();
+    if (window.matchMedia('(max-width: 640px)').matches) {
+        document.querySelector('.directory').open = false;
+    }
     new ResizeObserver(onResize).observe(container);
     initializeAircraftTracking();
 }
@@ -195,11 +199,28 @@ function panMap(dx, dy) {
     setViewport(curVB.x - dx * unitsPerPixel, curVB.y - dy * unitsPerPixel, curVB.w, curVB.h);
 }
 
+function enableMapButtons() {
+    const zoom = (factor) => {
+        if (!curVB) return;
+        const rect = svgEl.getBoundingClientRect();
+        zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, factor);
+    };
+    document.getElementById('map-zoom-out').addEventListener('click', () => zoom(0.8));
+    document.getElementById('map-zoom-in').addEventListener('click', () => zoom(1.25));
+    document.getElementById('map-reset').addEventListener('click', () => {
+        currentScale = MIN_SCALE;
+        const size = viewportSize(currentScale);
+        if (!size) return;
+        setViewport(origVB.x + (origVB.w - size.w) / 2, origVB.y + (origVB.h - size.h) / 2, size.w, size.h);
+    });
+}
+
 function enableMapNavigation() {
     const pointers = new Map();
     const midpoint = ([a, b]) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
     const distance = ([a, b]) => Math.hypot(a.x - b.x, a.y - b.y);
     let suppressClick = false;
+    let dragOrigin = null;
 
     container.addEventListener('wheel', (event) => {
         if (!curVB || !event.deltaY) return;
@@ -208,8 +229,11 @@ function enableMapNavigation() {
     }, { passive: false });
 
     container.addEventListener('pointerdown', (event) => {
-        if (!curVB || event.button !== 0 || pointers.size >= 2 || event.target.closest('.airport-marker')) return;
-        if (!pointers.size) suppressClick = false;
+        if (!curVB || event.button !== 0 || pointers.size >= 2) return;
+        if (!pointers.size) {
+            suppressClick = false;
+            dragOrigin = { x: event.clientX, y: event.clientY };
+        }
         pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
         // Capture at the target so a tap on an aircraft still selects it.
         event.target.setPointerCapture(event.pointerId);
@@ -230,9 +254,11 @@ function enableMapNavigation() {
             suppressClick = true;
             if (span > 0) zoomAt(origin.x, origin.y, distance(after) / span);
             panMap(target.x - origin.x, target.y - origin.y);
-        } else if (next.x !== previous.x || next.y !== previous.y) {
-            suppressClick = true;
+        } else if (suppressClick) {
             panMap(next.x - previous.x, next.y - previous.y);
+        } else if (dragOrigin && Math.hypot(next.x - dragOrigin.x, next.y - dragOrigin.y) >= 5) {
+            suppressClick = true;
+            panMap(next.x - dragOrigin.x, next.y - dragOrigin.y);
         }
     });
 
@@ -240,7 +266,7 @@ function enableMapNavigation() {
         container.addEventListener(type, event => pointers.delete(event.pointerId));
     }
     container.addEventListener('click', event => {
-        if (suppressClick && event.detail && !event.target.closest('.airport-marker')) event.stopPropagation();
+        if (suppressClick && event.detail) event.stopPropagation();
     }, true);
 }
 
@@ -593,6 +619,14 @@ function upsertSVGPlane(aircraft) {
             if (latest && typeof showAircraftDetails === 'function') showAircraftDetails(latest);
             event.stopPropagation();
         });
+
+        const tapTarget = document.createElementNS(svgNS, 'rect');
+        tapTarget.setAttribute('class', 'aircraft-touch-target');
+        tapTarget.setAttribute('x', '-22');
+        tapTarget.setAttribute('y', '-22');
+        tapTarget.setAttribute('width', '44');
+        tapTarget.setAttribute('height', '44');
+        g.insertBefore(tapTarget, iconGroup);
 
         const atcBlock = createAtcBlock(id, g);
         const trail = document.createElementNS(svgNS, 'g');

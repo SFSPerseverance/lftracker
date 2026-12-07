@@ -603,3 +603,75 @@ body[data-appearance="atc"] {
     pointer-events: none;
     image-rendering: pixelated;
 }
+
+.map-heading-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #000066;
+    color: #fff;
+}
+
+.map-zoom-controls {
+    display: none;
+    gap: 2px;
+    padding: 2px;
+}
+
+.map-zoom-controls button {
+    min-width: 44px;
+    min-height: 44px;
+    border: 2px solid;
+    border-color: #fff #666 #666 #fff;
+    border-radius: 0;
+    background: #ccc;
+    color: #000;
+    font: bold 1rem "Times New Roman", Times, serif;
+}
+
+.map-zoom-controls button:active {
+    border-color: #666 #fff #fff #666;
+}
+
+.aircraft-touch-target { display: none; }
+
+@media (max-width: 900px), (pointer: coarse) {
+    .map-zoom-controls { display: flex; }
+    .directory summary,
+    .directory button {
+        display: block;
+        box-sizing: border-box;
+        min-height: 44px;
+        align-content: center;
+    }
+    .directory summary { display: list-item; }
+    .tracker-directory :is(#aircraft-panel-close, #airport-panel-close) {
+        width: 44px;
+        height: 44px;
+    }
+    .tracker-directory :is(#aircraft-callsign, #airport-name) {
+        min-height: 44px;
+        padding-right: 48px;
+        align-content: center;
+    }
+}
+
+@media (pointer: coarse) {
+    .aircraft-touch-target {
+        display: inline;
+        fill: transparent;
+    }
+}
+
+@media (max-width: 900px) {
+    .tracker-directory {
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+                 max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    }
+
+    .tracker-directory :is(#aircraft-panel, #airport-panel) {
+        right: max(9px, env(safe-area-inset-right));
+        bottom: max(9px, env(safe-area-inset-bottom));
+        width: min(22rem, calc(100vw - 18px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    }
+}
