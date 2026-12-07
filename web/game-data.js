@@ -1,588 +1,34 @@
-// Display catalog and airport labels from LegacyFlight Beta I in Roblox Studio.
+// Aircraft and liveries exported from LegacyFlight's Roblox Studio catalog.
 const gameAircraft = [
-  {
-    "key": "1-11",
-    "icao": "BA11",
-    "name": "BAC 1-11",
-    "liveries": [
-      "AerLingus",
-      "AerLingus2",
-      "Aeroasia",
-      "Aloha",
-      "BEA",
-      "BahamasAir",
-      "Braniff",
-      "BritishAirways",
-      "BritishAirways2",
-      "BritishAirways3",
-      "BritishAirways4",
-      "Cyprus",
-      "Dubai",
-      "FloridaExpress",
-      "Halloween",
-      "HomeLivery",
-      "Legacy",
-      "Philipine Airlines 4K",
-      "Poko",
-      "QuebecAir",
-      "QuebecAir2",
-      "QuebecAir3",
-      "Ryanair",
-      "Ryanair2",
-      "SAS",
-      "Subsnail",
-      "Swissair",
-      "UAE",
-      "UsAir",
-      "UsAir 4K",
-      "ZBraniffBlue",
-      "ZBraniffDarkGreen",
-      "ZBraniffDarkblue",
-      "ZBraniffEmerald",
-      "ZBraniffLightBlue",
-      "ZBraniffLightgreen",
-      "ZBraniffLightyellow",
-      "ZBraniffOrange",
-      "ZBraniffPale",
-      "ZBraniffPaleOrange",
-      "ZBraniffRed",
-      "ZBraniffYellowGreenish",
-      "ZBraniffdarkorange"
-    ]
-  },
-  {
-    "key": "737",
-    "icao": "B73",
-    "name": "Boeing 737"
-  },
-  {
-    "key": "737-100",
-    "icao": "B731",
-    "name": "Boeing 737-100",
-    "liveries": [
-      "AirCalifornia",
-      "AmericaWest",
-      "Ansett",
-      "Avianca",
-      "Boeing",
-      "Condor",
-      "Continental",
-      "Lufthansa",
-      "Nasa",
-      "PeoplesExpress",
-      "SingaporeAirlines",
-      "SunInternational"
-    ]
-  },
-  {
-    "key": "737-200",
-    "icao": "B732",
-    "name": "Boeing 737-200",
-    "liveries": [
-      "ALOHA",
-      "ANA",
-      "AOSTA (personal livery)",
-      "Aer Lingus",
-      "Aerolineas Argentinas",
-      "Air Berlin",
-      "Air France",
-      "Air Nauru",
-      "AirFlorida",
-      "AirFlorida X Singapore",
-      "American",
-      "Aviogenex",
-      "BRAATHENS S.A.F.E",
-      "CAAC",
-      "CP",
-      "Continental",
-      "El Al",
-      "Indian",
-      "KLM",
-      "Lan Chile (diff livery)",
-      "Lan Chile (first livery)",
-      "Lufthansa Classic",
-      "Lufthansa Old",
-      "Lufthansa Yellow",
-      "MALÉV",
-      "Olympic",
-      "PHILIPPINES",
-      "PIEDMONT",
-      "PSA",
-      "Pan Am",
-      "Ryanair (2)",
-      "Ryanair Christmas",
-      "Southwest",
-      "Southwest (w/Dallas Lovefield Heart)",
-      "Thai",
-      "Thai Air",
-      "Thai Airways Company",
-      "Thanksgiving",
-      "Trans Aero",
-      "USAir",
-      "United"
-    ]
-  },
-  {
-    "key": "737-300",
-    "icao": "B733",
-    "name": "Boeing 737-300",
-    "liveries": [
-      "Air Berlin",
-      "America West",
-      "CAAC",
-      "Condor",
-      "Condor (1989)",
-      "Emirates",
-      "Emirates (duplicated)",
-      "ICEAIR",
-      "Iberia",
-      "LAUDA AIR",
-      "LONE STAR",
-      "LOT",
-      "Linjeflyg",
-      "Lufthansa",
-      "Lufthansa (1980)",
-      "MALEV",
-      "MONARCH",
-      "Maersk",
-      "Olympic",
-      "Philipines",
-      "SUNEXPRESS",
-      "TAROM",
-      "Transavia",
-      "USAIR",
-      "Ukraine International",
-      "Yugoslav AIrlines"
-    ]
-  },
-  {
-    "key": "737-400",
-    "icao": "B734",
-    "name": "Boeing 737-400",
-    "liveries": [
-      "1 Gold",
-      "1TISZA",
-      "AIR BERLIN",
-      "ALASKA",
-      "BRITISH",
-      "BRITISH (2)",
-      "CSA Czech Republic",
-      "Hapag-LLoyd",
-      "KLM",
-      "LOT",
-      "LOT GOLD",
-      "LUFTHANSA",
-      "MAERSKAIR",
-      "MALAYSIAN",
-      "PIEDMONT1",
-      "PIEDMONT2",
-      "QANTAS",
-      "Sunexpress",
-      "Thai Int",
-      "Turkish",
-      "USair",
-      "VASP"
-    ]
-  },
-  {
-    "key": "737-500",
-    "icao": "B735",
-    "name": "Boeing 737-500",
-    "liveries": [
-      "ANA",
-      "CHINA SOUTHERN",
-      "CSA Czech Republic",
-      "Continental",
-      "Indonesia",
-      "LOT Polish AIrlines",
-      "LUXAIR",
-      "Linjeflyg",
-      "Lufthansa",
-      "Malaysian",
-      "SAS",
-      "SWA",
-      "UNITED",
-      "aer lingus"
-    ]
-  },
-  {
-    "key": "737-DEV",
-    "icao": "B73D",
-    "name": "Boeing 737-DEV",
-    "liveries": [
-      "ALASKA",
-      "BRITISH",
-      "FAC",
-      "Hapag-LLoyd",
-      "KLM",
-      "LUFTHANSA",
-      "LUFTHANSAMODERN",
-      "MAERSKAIR",
-      "MALAYSIAN",
-      "Oceanic",
-      "PIEDMONT1",
-      "PIEDMONT2",
-      "QANTAS",
-      "Qatar",
-      "RYANAIR",
-      "Southwest",
-      "USair",
-      "VASP"
-    ]
-  },
-  {
-    "key": "747",
-    "icao": "B74",
-    "name": "Boeing 747"
-  },
-  {
-    "key": "747-100",
-    "icao": "B741",
-    "name": "Boeing 747-100",
-    "liveries": [
-      "Aer Lingus",
-      "Aer Lingus V1",
-      "Aer Lingus V2",
-      "Aer Lingus V3",
-      "Air Canada",
-      "Air Canada (Dual Stripe)",
-      "Air Canada (Farewell)",
-      "Air Canada (Global International Hybrid)",
-      "Air France",
-      "Air Jamaica",
-      "Alitalia",
-      "BOAC",
-      "BoeingPrototype",
-      "Braniff",
-      "Flying Shark",
-      "Iberia",
-      "Japan Airlines",
-      "Japan Airlines2",
-      "Japan Asia Airways",
-      "Japan Asia Airways v2",
-      "United",
-      "United Airline's \"Friendship\"",
-      "Wardair Canada"
-    ]
-  },
-  {
-    "key": "747-200",
-    "icao": "B742",
-    "name": "Boeing 747-200",
-    "liveries": [
-      "ALITALIA",
-      "ANA",
-      "Aerolineas Argentinias",
-      "Air Canada",
-      "Air Canada (1990s)",
-      "Air Canada (Air National Hybrid)",
-      "Air Canada (Mumbai Singapore)",
-      "Air France",
-      "Air India",
-      "Avianca",
-      "BOAC",
-      "British Airways",
-      "CONDOR",
-      "Canadian Pacific Airlines (Former Expo 86) (METALLIC!!!)",
-      "Canadian Pacific Airlines (METALLIC!!!)",
-      "Candain Pacific Airlines (Expo 86 Livery) (METALLIC!!!)",
-      "Cathay Pacific",
-      "Cathay Pacific (Spirit of HK)",
-      "ELAL",
-      "IBERIA",
-      "Japan Airlines",
-      "Koninklijke Luchtvaart Maatschappij",
-      "Lan Chile",
-      "Lufthansa",
-      "Nippon",
-      "Northwest Airlines",
-      "Olympic",
-      "PAN AM",
-      "Philippine Airlines",
-      "Phuket Air",
-      "Scandinavian",
-      "Singapore",
-      "Swissair",
-      "TWA (globe)",
-      "TWA (v1)",
-      "TWA (v2)",
-      "Thai",
-      "United (saul bass colors)",
-      "United Airline's \"Friendship\"",
-      "United V3",
-      "Wardair Canada"
-    ]
-  },
-  {
-    "key": "747-200F",
-    "icao": "B742",
-    "name": "Boeing 747-200F",
-    "liveries": [
-      "Alitalia Cargo",
-      "British Cargo",
-      "Cargolux",
-      "Federal Express (variation 1)",
-      "Federal Express (variation 2)",
-      "Federal Express (variation 3)",
-      "Flying Tiger Line",
-      "KLM cargo",
-      "Korean Air Cargo",
-      "Lufthansa Cargo",
-      "Nippon Cargo",
-      "Northwest Orient Cargo",
-      "Thai",
-      "UPS",
-      "UPS (olympics)"
-    ]
-  },
-  {
-    "key": "747-300",
-    "icao": "B743",
-    "name": "Boeing 747-300",
-    "liveries": [
-      "Air France",
-      "Air India",
-      "AnsettAustralia",
-      "Cathay Pacific",
-      "Corsair",
-      "Japan Air Lines",
-      "KLM",
-      "Korean Air",
-      "LegacyFlight",
-      "Qantas",
-      "SSA",
-      "Sabena",
-      "South African Airways",
-      "Swissair",
-      "Thai Airways International"
-    ]
-  },
-  {
-    "key": "747-400",
-    "icao": "B744",
-    "name": "Boeing 747-400"
-  },
-  {
-    "key": "747SP",
-    "icao": "B74S",
-    "name": "Boeing 747SP"
-  },
-  {
-    "key": "757",
-    "icao": "B75",
-    "name": "Boeing 757"
-  },
-  {
-    "key": "757-200",
-    "icao": "B752",
-    "name": "Boeing 757-200",
-    "liveries": [
-      "1",
-      "1LegacyFlight",
-      "Air Aruba",
-      "America Trans Air PW (old)",
-      "America Trans Air RB (new)",
-      "America West (nevada)",
-      "America West (new)",
-      "America West (old)",
-      "America West (phoenix suns)",
-      "America West (teamwork)",
-      "American Airlines",
-      "BRITISH",
-      "BRITISH (prolly better)",
-      "CAAC",
-      "CANADA 3000",
-      "CONDOR",
-      "DELTA",
-      "EASTERN",
-      "El Al",
-      "Finnair",
-      "ICEAIR",
-      "LAPA",
-      "LTU",
-      "Monarch",
-      "NASA",
-      "NORTHWEST"
-    ]
-  },
-  {
-    "key": "A-10",
-    "icao": "A10",
-    "name": "A-10 Thunderbolt II",
-    "liveries": [
-      "GrayShark",
-      "Green",
-      "GreenShark",
-      "Peanut"
-    ]
-  },
-  {
-    "key": "CL600",
-    "icao": "CL600",
-    "name": "Challenger 600",
-    "liveries": [
-      "CANADAIR",
-      "RCAF",
-      "TAG",
-      "Thai"
-    ]
-  },
-  {
-    "key": "Falcon-20",
-    "icao": "FA20",
-    "name": "Falcon 20",
-    "liveries": [
-      "ALI Capitol",
-      "Air France",
-      "Audeli Air",
-      "Bangko Sentral ng Pilipinas",
-      "D-CITY",
-      "EP-SEA",
-      "F-GBTM",
-      "F-GDLU",
-      "F-GGBL",
-      "F-WLKB",
-      "Flightways",
-      "G-BGOP",
-      "HB-VJV",
-      "I-CNEF",
-      "ITC Aeroleasing",
-      "Iraqi Airways",
-      "Japan Airlines",
-      "Lauda Air",
-      "N200J",
-      "OO-DOK",
-      "PH-LPS",
-      "Pan American World Airways",
-      "Purolator Courier",
-      "Republique de Djibouti",
-      "Royal Australian Air Force",
-      "Royal Australian Air Force (RAAF)",
-      "Travelair (Travelair Fluggesellschaft mbH)",
-      "Travelair Fluggesellschaft mbH",
-      "Uni-Air International"
-    ]
-  },
-  {
-    "key": "Falcon-20F",
-    "icao": "FA2F",
-    "name": "Falcon 20F",
-    "liveries": [
-      "FR Aviation Limited",
-      "Federal Express",
-      "Reliant Airlines"
-    ]
-  },
-  {
-    "key": "Falcon-50",
-    "icao": "FA50",
-    "name": "Falcon 50",
-    "liveries": [
-      "BIRDMAN",
-      "F-GTJF",
-      "Feather Air",
-      "N118FJ",
-      "N17XX",
-      "N50HN",
-      "N67PW",
-      "N852PA",
-      "Porter",
-      "VR-BMF",
-      "YU-BNA",
-      "Z-LINE"
-    ]
-  },
-  {
-    "key": "L1011",
-    "icao": "L101",
-    "name": "L-1011 TriStar",
-    "liveries": [
-      "1 Wes",
-      "1LegacyFlight",
-      "1MALÉV",
-      "2Poko",
-      "ATA",
-      "AerLingus",
-      "Aeroperú",
-      "AirCanada",
-      "AirFrance",
-      "AirTransat",
-      "AirTransatTheOtherOne",
-      "AlgerianAirForce",
-      "AngolaAirlines",
-      "BWIA",
-      "BritishAirtours",
-      "BritishAirways",
-      "BritishRAF",
-      "CathayPacific",
-      "Delta",
-      "DragonAir",
-      "DragonAirTheOtherOne",
-      "Eastern",
-      "Hawaiian",
-      "LAM",
-      "LTU",
-      "PSA",
-      "PanAm",
-      "RoyalCanada",
-      "RoyalJordanian",
-      "Saudia",
-      "StargazerNG",
-      "StargazerOrbital",
-      "TAP",
-      "TWA",
-      "TWA (globe)",
-      "United",
-      "Worldways"
-    ]
-  },
-  {
-    "key": "MD220",
-    "icao": "MD19",
-    "name": "McDonnell 119/220",
-    "liveries": [
-      "N119M",
-      "N119MAlt",
-      "N220N",
-      "N4AZ",
-      "PANAM"
-    ]
-  },
-  {
-    "key": "MiG-21",
-    "icao": "MG21",
-    "name": "MiG-21 Fishbed",
-    "liveries": [
-      "22+02 luftwaffe",
-      "Egyptian Air Force",
-      "Finnish Air Force",
-      "Hungarian Air Force",
-      "Polish Air Force",
-      "Romanian Air Force",
-      "Romanian Air Force 2",
-      "Soviet Air",
-      "Soviet Air 2"
-    ]
-  },
-  {
-    "key": "SantaSleigh",
-    "icao": "SNTA",
-    "name": "Santa's Sleigh"
-  },
-  {
-    "key": "TBM700",
-    "icao": "TBM7",
-    "name": "TBM 700",
-    "liveries": [
-      "2-PLAY",
-      "D-FAYX",
-      "FACTORY",
-      "N275LH",
-      "N700CS",
-      "N781TM",
-      "N997JM"
-    ]
-  }
+    {"key":"A-10","name":"A-10 Thunderbolt II","icao":"A10","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"GrayShark"},{"name":"Green"},{"name":"GreenShark"},{"name":"Peanut"}]},
+    {"key":"1-11","name":"BAC 1-11","icao":"BA11","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"AerLingus","callsign":"SHAMROCK","operator":"Aer Lingus"},{"name":"AerLingus2","callsign":"SHAMROCK","operator":"Aer Lingus"},{"name":"Aeroasia","callsign":"AERO ASIA","operator":"Aero Asia"},{"name":"Aloha","callsign":"ALOHA","operator":"Aloha Airlines"},{"name":"BahamasAir","callsign":"BAHAMAS","operator":"Bahamasair"},{"name":"BEA","callsign":"BEALINE","operator":"British European Airways"},{"name":"Braniff","callsign":"BRANIFF","operator":"Braniff International"},{"name":"BritishAirways","callsign":"SPEEDBIRD","operator":"British Airways"},{"name":"BritishAirways2","callsign":"SPEEDBIRD","operator":"British Airways"},{"name":"BritishAirways3","callsign":"SPEEDBIRD","operator":"British Airways"},{"name":"BritishAirways4","callsign":"SPEEDBIRD","operator":"British Airways"},{"name":"Cyprus","callsign":"CYPRUS","operator":"Cyprus Airways"},{"name":"Dubai","callsign":"DUB","operator":"Emirates"},{"name":"FloridaExpress","callsign":"FLEXAIR","operator":"Florida Express"},{"name":"Halloween","callsign":"SPOOKY MONTH"},{"name":"HomeLivery","callsign":"BAC","operator":"Home Delivery"},{"name":"Legacy","callsign":"LEGACY","operator":"LegacyFlight"},{"name":"Philipine Airlines 4K","callsign":"PHILIPPINE","operator":"Philippine Airlines"},{"name":"Poko","callsign":"POKO","operator":"Poko"},{"name":"QuebecAir","callsign":"QUEBECAIR","operator":"Quebecair"},{"name":"QuebecAir2","callsign":"QUEBECAIR","operator":"Quebecair"},{"name":"QuebecAir3","callsign":"QUEBECAIR","operator":"Quebecair"},{"name":"Ryanair","callsign":"RYANAIR","operator":"Ryanair"},{"name":"Ryanair2","callsign":"RYANAIR","operator":"Ryanair"},{"name":"SAS","callsign":"SAS","operator":"Scandinavian Airlines"},{"name":"Subsnail","callsign":"SUBSNAIL"},{"name":"Swissair","callsign":"SWISSAIR","operator":"Swissair"},{"name":"UAE","callsign":"UNIFORCE"},{"name":"UsAir","callsign":"USAIR","operator":"USAir"},{"name":"UsAir 4K","callsign":"USAIR","operator":"USAir"},{"name":"ZBraniffBlue","callsign":"BRANIFF","operator":"Braniff International"},{"name":"ZBraniffDarkblue","callsign":"BRANIFF","operator":"Braniff International"},{"name":"ZBraniffDarkGreen","callsign":"BRANIFF","operator":"Braniff International"},{"name":"ZBraniffdarkorange","callsign":"BRANIFF","operator":"Braniff International"},{"name":"ZBraniffEmerald","callsign":"BRANIFF","operator":"Braniff International"},{"name":"ZBraniffLightBlue","callsign":"BRANIFF","operator":"Braniff International"},{"name":"ZBraniffLightgreen","callsign":"BRANIFF","operator":"Braniff International"},{"name":"ZBraniffLightyellow","callsign":"BRANIFF","operator":"Braniff International"},{"name":"ZBraniffOrange","callsign":"BRANIFF","operator":"Braniff International"},{"name":"ZBraniffPale","callsign":"BRANIFF","operator":"Braniff International"},{"name":"ZBraniffPaleOrange","callsign":"BRANIFF","operator":"Braniff International"},{"name":"ZBraniffRed","callsign":"BRANIFF","operator":"Braniff International"},{"name":"ZBraniffYellowGreenish","callsign":"BRANIFF","operator":"Braniff International"}]},
+    {"key":"737-MAX20","name":"Boeing 737 MAX 20","icao":"B3XX","liveries":[{"name":"Generic"}]},
+    {"key":"737-100","name":"Boeing 737-100","icao":"B731","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"AirCalifornia","callsign":"AIRCAL","operator":"Air California"},{"name":"AmericaWest","callsign":"CACTUS","operator":"America West"},{"name":"Ansett","callsign":"ANSETT","operator":"Ansett Australia"},{"name":"Avianca","callsign":"AVIANCA","operator":"Avianca"},{"name":"Boeing","callsign":"BOEING","operator":"Boeing"},{"name":"Condor","callsign":"CONDOR","operator":"Condor"},{"name":"Continental","callsign":"CONTINENTAL","operator":"Continental Airlines"},{"name":"Lufthansa","callsign":"LUFTHANSA","operator":"Lufthansa"},{"name":"Nasa","callsign":"NASA","operator":"NASA"},{"name":"PeoplesExpress","callsign":"PEOPLE","operator":"People Express"},{"name":"SingaporeAirlines","callsign":"SINGAPORE","operator":"Singapore Airlines"},{"name":"SunInternational","callsign":"SUN","operator":"Sun International"}]},
+    {"key":"737-200","name":"Boeing 737-200","icao":"B732","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"Aer Lingus","callsign":"SHAMROCK","operator":"Aer Lingus"},{"name":"Aerolineas Argentinas","callsign":"ARGENTINA","operator":"Aerolíneas Argentinas"},{"name":"Air Berlin","callsign":"AIR BERLIN","operator":"Air Berlin"},{"name":"Air France","callsign":"AIRFRANS","operator":"Air France"},{"name":"Air Nauru","callsign":"AIR NAURU","operator":"Air Nauru"},{"name":"AirFlorida","callsign":"PALM"},{"name":"AirFlorida X Singapore","callsign":"FLA PALM","operator":"Air Florida x Singapore Airlines"},{"name":"ALOHA","callsign":"ALOHA","operator":"Aloha Airlines"},{"name":"American","callsign":"American","operator":"American Airlines"},{"name":"ANA","callsign":"EMPRESS","operator":"ANA Cargo"},{"name":"AOSTA (personal livery)","callsign":"ALOSA"},{"name":"Aviogenex","callsign":"GENEX"},{"name":"BRAATHENS S.A.F.E","callsign":"BRAATHENS","operator":"Braathens S.A.F.E."},{"name":"CAAC","callsign":"CAAC","operator":"CAAC Airlines"},{"name":"Continental","callsign":"CONTINENTAL","operator":"Continental Airlines"},{"name":"CP","callsign":"ALL NIPPON","operator":"CP (All Nippon Airways)"},{"name":"El Al","callsign":"ELAL","operator":"El Al"},{"name":"Indian","callsign":"INDAIR","operator":"Indian Airlines"},{"name":"KLM","callsign":"KLM","operator":"KLM Royal Dutch Airlines"},{"name":"Lan Chile (diff livery)","callsign":"LAN","operator":"LAN Chile"},{"name":"Lan Chile (first livery)","callsign":"LAN","operator":"LAN Chile"},{"name":"Lufthansa Classic","callsign":"LUFTHANSA","operator":"Lufthansa"},{"name":"Lufthansa Old","callsign":"LUFTHANSA","operator":"Lufthansa"},{"name":"Lufthansa Yellow","callsign":"LUFTHANSA","operator":"Lufthansa"},{"name":"MALÉV","callsign":"MALÉV","operator":"Malév"},{"name":"Olympic","callsign":"OLYMPIC","operator":"Olympic Airways"},{"name":"Pan Am","callsign":"CLIPPER","operator":"Pan Am"},{"name":"PHILIPPINES","callsign":"ORIENT PACIFIC"},{"name":"PIEDMONT","callsign":"PIEDMONT","operator":"Piedmont Airlines"},{"name":"PSA","callsign":"PSA","operator":"Pacific Southwest Airlines"},{"name":"Ryanair (2)","callsign":"RYANAIR","operator":"Ryanair"},{"name":"Ryanair Christmas","callsign":"RYANAIR","operator":"Ryanair"},{"name":"Southwest","callsign":"SOUTHWEST","operator":"Southwest Airlines"},{"name":"Southwest (w/Dallas Lovefield Heart)","callsign":"SOUTHWEST","operator":"Southwest Airlines"},{"name":"Thai","callsign":"THAI  AIR","operator":"Thai Airways"},{"name":"Thai Air","callsign":"THAI","operator":"Thai Airways"},{"name":"Thai Airways Company","callsign":"THAI AIR","operator":"Thai Airways"},{"name":"Thanksgiving","callsign":"THANKS"},{"name":"Trans Aero","callsign":"TRANSAERO","operator":"Transaero Airlines"},{"name":"United","callsign":"UNITED","operator":"United Airlines"},{"name":"USAir","callsign":"USAIR","operator":"USAir"}]},
+    {"key":"737-300","name":"Boeing 737-300","icao":"B733","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"Air Berlin","callsign":"AIR BERLIN","operator":"Air Berlin"},{"name":"America West","callsign":"CACTUS","operator":"America West"},{"name":"CAAC","callsign":"CAAC","operator":"CAAC Airlines"},{"name":"Condor","callsign":"CONDOR","operator":"Condor"},{"name":"Condor (1989)","callsign":"CONDOR","operator":"Condor"},{"name":"Emirates","callsign":"EMIRATES","operator":"Emirates"},{"name":"Emirates (duplicated)","callsign":"EMIRATES","operator":"Emirates"},{"name":"Iberia","callsign":"IBERIA","operator":"Iberia"},{"name":"ICEAIR","callsign":"ICEAIR","operator":"Icelandair"},{"name":"LAUDA AIR","callsign":"LAUDA AIR","operator":"Lauda Air"},{"name":"Linjeflyg","callsign":"SWEDLINE"},{"name":"LONE STAR","callsign":"SOUTHWEST","operator":"Southwest Airlines"},{"name":"LOT","callsign":"LOT"},{"name":"Lufthansa","callsign":"LUFTHANSA","operator":"Lufthansa"},{"name":"Lufthansa (1980)","callsign":"LUFTHANSA","operator":"Lufthansa"},{"name":"Maersk","callsign":"MAERSKAIR","operator":"Malaysian Airlines"},{"name":"MALEV","callsign":"DAN"},{"name":"MONARCH","callsign":"MONARCH","operator":"Monarch Airlines"},{"name":"Olympic","callsign":"OLYMPIC","operator":"Olympic Airways"},{"name":"Philipines","callsign":"PAL","operator":"Philippine Airlines"},{"name":"SUNEXPRESS","callsign":"SUNEXPRESS","operator":"SunExpress"},{"name":"TAROM","callsign":"TAROM"},{"name":"Transavia","callsign":"TRANSAVIA","operator":"Transavia"},{"name":"Ukraine International","callsign":"UKRAINE INTERNATIONAL","operator":"Ukraine International Airlines"},{"name":"USAIR","callsign":"US AIR","operator":"USAir"},{"name":"Yugoslav AIrlines","callsign":"JAT","operator":"JAT Yugoslav Airlines"}]},
+    {"key":"737-400","name":"Boeing 737-400","icao":"B734","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"1TISZA","callsign":"TISZA"},{"name":"AIR BERLIN","callsign":"AIR BERLIN","operator":"Air Berlin"},{"name":"ALASKA","callsign":"ALASKA","operator":"Alaska Airlines"},{"name":"BRITISH","callsign":"SPEEDBIRD","operator":"British Airways"},{"name":"BRITISH (2)","callsign":"SPEEDBIRD","operator":"British Airways"},{"name":"CSA Czech Republic","callsign":"CSA","operator":"ČSA Czech Airlines"},{"name":"Hapag-LLoyd","callsign":"HAPAG LLOYD","operator":"Hapag-Lloyd"},{"name":"KLM","callsign":"KLM","operator":"KLM Royal Dutch Airlines"},{"name":"LOT","callsign":"LOT"},{"name":"LOT GOLD","callsign":"LOT"},{"name":"LUFTHANSA","callsign":"LUFTHANSA","operator":"Lufthansa"},{"name":"MAERSKAIR","callsign":"MAERSKAIR","operator":"Malaysian Airlines"},{"name":"MALAYSIAN","callsign":"MALAYSIAN"},{"name":"PIEDMONT1","callsign":"PIEDMONT","operator":"Piedmont Airlines"},{"name":"PIEDMONT2","callsign":"PIEDMONT","operator":"Piedmont Airlines"},{"name":"QANTAS","callsign":"QANTAS","operator":"Qantas"},{"name":"Sunexpress","callsign":"SUNEXPRESS","operator":"SunExpress"},{"name":"Thai Int","callsign":"THAI","operator":"Thai Airways"},{"name":"Turkish","callsign":"TURKISH","operator":"Turkish Airlines"},{"name":"USair","callsign":"USAIR","operator":"USAir"},{"name":"VASP","callsign":"VASP","operator":"VASP"}]},
+    {"key":"737-500","name":"Boeing 737-500","icao":"B735","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"aer lingus","callsign":"SHAMROCK","operator":"Aer Lingus"},{"name":"ANA","callsign":"ANA","operator":"All Nippon Airways"},{"name":"CHINA SOUTHERN","callsign":"CHINA SOUTHERN","operator":"China Southern Airlines"},{"name":"Continental","callsign":"CONTINENTAL","operator":"Continental Airlines"},{"name":"CSA Czech Republic","callsign":"CSA","operator":"ČSA Czech Airlines"},{"name":"Indonesia","callsign":"INDONESIA","operator":"Garuda Indonesia"},{"name":"Linjeflyg","callsign":"SWEDLINE"},{"name":"LOT Polish AIrlines","callsign":"LOT"},{"name":"Lufthansa","callsign":"LUFTHANSA","operator":"Lufthansa"},{"name":"LUXAIR","callsign":"LUXAIR","operator":"Luxair"},{"name":"Malaysian","callsign":"MALAYSIAN"},{"name":"SAS","callsign":"SCANDINAVIAN","operator":"Scandinavian Airlines"},{"name":"SWA","callsign":"Southwest","operator":"Southwest Airlines"},{"name":"UNITED","callsign":"UNITED","operator":"United Airlines"}]},
+    {"key":"737-DEV","name":"Boeing 737-DEV","icao":"B73D","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"ALASKA","callsign":"ALASKA","operator":"Alaska Airlines"},{"name":"BRITISH","callsign":"SPEEDBIRD","operator":"British Airways"},{"name":"FAC","callsign":"MUISCA"},{"name":"FAC2","callsign":"CONDOR","operator":"Condor"},{"name":"FAC3","callsign":"CONDOR","operator":"Condor"},{"name":"Hapag-LLoyd","callsign":"DEV","operator":"Developer"},{"name":"KLM","callsign":"KLM","operator":"KLM Royal Dutch Airlines"},{"name":"LUFTHANSA","callsign":"LUFTHANSA","operator":"Lufthansa"},{"name":"LUFTHANSAMODERN","callsign":"LUFTHANSA","operator":"Lufthansa"},{"name":"MAERSKAIR","callsign":"MAERSKAIR","operator":"Malaysian Airlines"},{"name":"MALAYSIAN","callsign":"MALAYSIAN"},{"name":"Oceanic","callsign":"OCEANIC","operator":"Oceanic Airlines"},{"name":"PIEDMONT1","callsign":"PIEDMONT","operator":"Piedmont Airlines"},{"name":"PIEDMONT2","callsign":"PIEDMONT","operator":"Piedmont Airlines"},{"name":"QANTAS","callsign":"QANTAS","operator":"Qantas"},{"name":"Qatar","callsign":"DEV","operator":"Developer"},{"name":"RYANAIR","callsign":"RYANAIR","operator":"Ryanair"},{"name":"Southwest","callsign":"DEV","operator":"Developer"},{"name":"USair","callsign":"DEV","operator":"Developer"},{"name":"VASP","callsign":"VASP","operator":"VASP"}]},
+    {"key":"747-100","name":"Boeing 747-100","icao":"B741","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"Aer Lingus","callsign":"SHAMROCK","operator":"Aer Lingus"},{"name":"Aer Lingus V1","callsign":"SHAMROCK","operator":"Aer Lingus"},{"name":"Aer Lingus V2","callsign":"SHAMROCK","operator":"Aer Lingus"},{"name":"Aer Lingus V3","callsign":"SHAMROCK","operator":"Aer Lingus"},{"name":"Air Canada","callsign":"AIR CANADA","operator":"Air Canada"},{"name":"Air Canada (Dual Stripe)","callsign":"AIR CANADA","operator":"Air Canada"},{"name":"Air Canada (Farewell)","callsign":"AIR CANADA","operator":"Air Canada"},{"name":"Air Canada (Global International Hybrid)","callsign":"AIR CANADA","operator":"Air Canada"},{"name":"Air France","callsign":"AIR FRANCE","operator":"Air France"},{"name":"Air Jamaica","callsign":"JAMAICA","operator":"Air Jamaica"},{"name":"Alitalia","callsign":"ALITALIA","operator":"Alitalia"},{"name":"BOAC","callsign":"BOAC","operator":"British Overseas Airways Corporation"},{"name":"BoeingPrototype","callsign":"N7470"},{"name":"Braniff","callsign":"BRANIFF","operator":"Braniff International"},{"name":"Flying Shark","callsign":"TIGER","operator":"Flying Tiger Line"},{"name":"Japan Airlines2","callsign":"JAPAN AIR","operator":"Japan Airlines"},{"name":"United","callsign":"UNITED","operator":"United Airlines"}]},
+    {"key":"747-200","name":"Boeing 747-200","icao":"B742","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"Aerolineas Argentinias","callsign":"PHILIPPINE","operator":"Philippine Airlines"},{"name":"Air Canada","callsign":"AIR CANADA","operator":"Air Canada"},{"name":"Air Canada (1990s)","callsign":"AIR CANADA","operator":"Air Canada"},{"name":"Air Canada (Air National Hybrid)","callsign":"AIR CANADA","operator":"Air Canada"},{"name":"Air Canada (Mumbai Singapore)","callsign":"AIR CANADA","operator":"Air Canada"},{"name":"Air France","callsign":"AIRFRANS","operator":"Air France"},{"name":"Air India","callsign":"AIRINDIA","operator":"Air India"},{"name":"ALITALIA","callsign":"ALITALIA","operator":"Alitalia"},{"name":"ANA","callsign":"ANA","operator":"All Nippon Airways"},{"name":"Avianca","callsign":"AVIANCA","operator":"Avianca"},{"name":"BOAC","callsign":"SPEEDBIRD","operator":"British Airways"},{"name":"British Airways","callsign":"SPEEDBIRD","operator":"British Airways"},{"name":"Cathay Pacific","callsign":"CATHAY","operator":"Cathay Pacific"},{"name":"Cathay Pacific (Spirit of HK)","callsign":"CATHAY","operator":"Cathay Pacific"},{"name":"CONDOR","callsign":"CONDOR","operator":"Condor"},{"name":"ELAL","callsign":"ELAL","operator":"El Al"},{"name":"IBERIA","callsign":"IBERIA","operator":"Iberia"},{"name":"Japan Airlines","callsign":"JAPAN AIR","operator":"Japan Airlines"},{"name":"Koninklijke Luchtvaart Maatschappij","callsign":"KLM","operator":"KLM Royal Dutch Airlines"},{"name":"Lan Chile","callsign":"Lan","operator":"LAN Chile"},{"name":"Lufthansa","callsign":"LUFTHANSA","operator":"Lufthansa"},{"name":"Nippon","callsign":"AVIANCA","operator":"Avianca"},{"name":"Northwest Airlines","callsign":"NORTHWEST","operator":"Northwest Airlines"},{"name":"Olympic","callsign":"OLYMPIC","operator":"Olympic Airways"},{"name":"PAN AM","callsign":"CLIPPER","operator":"Pan Am"},{"name":"Philippine Airlines","callsign":"ARGENTINA","operator":"Aerolíneas Argentinas"},{"name":"Phuket Air","callsign":"Phuket Air","operator":"Phuket Air"},{"name":"Scandinavian","callsign":"SCANDINAVIAN","operator":"Scandinavian Airlines"},{"name":"Silva Air (DEV)","callsign":"SILVA AIR","operator":"Silva Air"},{"name":"Singapore","callsign":"SINGAPORE","operator":"Singapore Airlines"},{"name":"Swissair","callsign":"SWISSAIR","operator":"Swissair"},{"name":"Thai","callsign":"THAI","operator":"Thai Airways"},{"name":"TWA (globe)","callsign":"TWA","operator":"Trans World Airlines"},{"name":"TWA (v1)","callsign":"TWA","operator":"Trans World Airlines"},{"name":"TWA (v2)","callsign":"TWA","operator":"Trans World Airlines"},{"name":"United (saul bass colors)","callsign":"UNITED","operator":"United Airlines"}]},
+    {"key":"747-200F","name":"Boeing 747-200F","icao":"B742","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"Alitalia Cargo","callsign":"ALITALIA","operator":"Alitalia"},{"name":"British Cargo","callsign":"SPEEDBIRD","operator":"British Airways"},{"name":"Cargolux","callsign":"CARGOLUX","operator":"Cargolux"},{"name":"Federal Express (variation 1)","callsign":"FEDEX","operator":"Federal Express"},{"name":"Federal Express (variation 2)","callsign":"FEDEX","operator":"Federal Express"},{"name":"Federal Express (variation 3)","callsign":"FEDEX","operator":"Federal Express"},{"name":"Flying Tiger Line","callsign":"TIGER","operator":"Flying Tiger Line"},{"name":"KLM cargo","callsign":"KLM","operator":"KLM Royal Dutch Airlines"},{"name":"Korean Air Cargo","callsign":"Korean Air Cargo","operator":"Korean Air Cargo"},{"name":"Lufthansa Cargo","callsign":"LUFTHANSA CARGO","operator":"Lufthansa Cargo"},{"name":"Nippon Cargo","callsign":"NIPPON CARGO","operator":"Nippon Cargo Airlines"},{"name":"Northwest Orient Cargo","callsign":"NORTHWEST","operator":"Northwest Airlines"},{"name":"Thai","callsign":"THAI","operator":"Thai Airways"},{"name":"UPS","callsign":"UPS","operator":"UPS Airlines"},{"name":"UPS (olympics)","callsign":"UPS","operator":"UPS Airlines"}]},
+    {"key":"747-300","name":"Boeing 747-300","icao":"B743","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"AnsettAustralia","callsign":"ANSETT","operator":"Ansett Australia"},{"name":"Cathay Pacific","callsign":"CATHAY","operator":"Cathay Pacific"},{"name":"Corsair","callsign":"CORSAIR","operator":"Corsair"},{"name":"KLM","callsign":"KLM","operator":"KLM Royal Dutch Airlines"},{"name":"LegacyFlight","callsign":"LEGACY","operator":"LegacyFlight"},{"name":"SSA","callsign":"SPRINGBOK","operator":"South African Airways"},{"name":"Thai Airways International","callsign":"THAI","operator":"Thai Airways"}]},
+    {"key":"747-400","name":"Boeing 747-400","icao":"B744","liveries":[{"name":"Generic"}]},
+    {"key":"747SP","name":"Boeing 747SP","icao":"B74S","liveries":[{"name":"Generic"}]},
+    {"key":"757-200","name":"Boeing 757-200","icao":"B752","liveries":[{"name":"Generic"},{"name":"1","callsign":"EASTER"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"1LegacyFlight","callsign":"LEGACYFLIGHT","operator":"LegacyFlight"},{"name":"Air Aruba","callsign":"ARUBA"},{"name":"America Trans Air PW (old)","callsign":"FINNAIR","operator":"Finnair"},{"name":"America Trans Air RB (new)","callsign":"ATA"},{"name":"America West (nevada)","callsign":"AMERICA WEST","operator":"America West Airlines"},{"name":"America West (new)","callsign":"AMERICA WEST","operator":"America West Airlines"},{"name":"America West (old)","callsign":"AMERICA WEST","operator":"America West Airlines"},{"name":"America West (phoenix suns)","callsign":"AMERICA WEST","operator":"America West Airlines"},{"name":"America West (teamwork)","callsign":"AMERICA WEST","operator":"America West Airlines"},{"name":"American Airlines","callsign":"AMERICAN","operator":"American Airlines"},{"name":"BRITISH","callsign":"SPEEDBIRD","operator":"British Airways"},{"name":"BRITISH (prolly better)","callsign":"SPEEDBIRD","operator":"British Airways"},{"name":"CAAC","callsign":"CAAC","operator":"CAAC Airlines"},{"name":"CANADA 3000","callsign":"ELITE"},{"name":"CONDOR","callsign":"CONDOR","operator":"Condor"},{"name":"DELTA","callsign":"DELTA","operator":"Delta Air Lines"},{"name":"EASTERN","callsign":"EASTERN","operator":"Eastern Air Lines"},{"name":"El Al","callsign":"ELAL","operator":"El Al"},{"name":"Finnair","callsign":"FINNAIR","operator":"Finnair"},{"name":"ICEAIR","callsign":"ICEAIR","operator":"Icelandair"},{"name":"ICELANDAIR (DEV)","callsign":"ICELANDAIR","operator":"Icelandair"},{"name":"LAPA","callsign":"LAPA","operator":"LAPA"},{"name":"LTU","callsign":"LTU","operator":"LTU International"},{"name":"Monarch","callsign":"MONARCH","operator":"Monarch Airlines"},{"name":"NASA","callsign":"ARIES"},{"name":"NORTHWEST","callsign":"LTU","operator":"LTU International"},{"name":"OHIO (DEV)","callsign":"CACTUS","operator":"America West"},{"name":"PORTER (DEV)","callsign":"PORTER","operator":"Porter Airlines"},{"name":"TWA Globe (DEV for now)","callsign":"TWA","operator":"Trans World Airlines"}]},
+    {"key":"Overture","name":"Boom Overture","icao":"","liveries":[{"name":"Generic"},{"name":"1 (FutureFlight)","callsign":"FUTURE"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"Bodoque","callsign":"BODOQUE"},{"name":"Breeze","callsign":"Seriously Nice"},{"name":"canada","callsign":"canada"},{"name":"Pepsi","callsign":"pepsi"},{"name":"Porter","callsign":"PORTER AIR","operator":"Porter Airlines"},{"name":"R1zz","callsign":"horrible content creator"},{"name":"spirit","callsign":"you will be a"},{"name":"vvvvvvvv","callsign":"you are a.."}]},
+    {"key":"CL600","name":"Challenger 600","icao":"CL600","icaoAliases":["CL60"],"liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"CANADAIR","callsign":"CANADAIR","operator":"Canadair"},{"name":"RCAF","callsign":"RCAF","operator":"Royal Canadian Air Force"},{"name":"TAG","callsign":"TAG AVIATION","operator":"TAG Aviation"},{"name":"Thai","callsign":"THAI","operator":"Thai Airways"}]},
+    {"key":"Falcon-20","name":"Falcon 20","icao":"FA20","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"EP-SEA","callsign":"EP-SEA"}]},
+    {"key":"Falcon-20F","name":"Falcon 20F","icao":"FA20","icaoAliases":["FA2F"],"liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"}]},
+    {"key":"Falcon-20GT","name":"Falcon 20GT","icao":"FA20","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"N200GT","callsign":"N200GT"}]},
+    {"key":"Falcon-50","name":"Falcon 50","icao":"FA50","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"BIRDMAN","callsign":"BIRD"},{"name":"F-GTJF","callsign":"F-GTJF"},{"name":"Feather Air","callsign":"BLACK FEATHER"},{"name":"N118FJ","callsign":"N188FJ"},{"name":"N17XX","callsign":"N17XX"},{"name":"N50HN","callsign":"N50HN"},{"name":"N67PW","callsign":"N67PW"},{"name":"N852PA","callsign":"N852PA"},{"name":"Porter","callsign":"PORTER","operator":"Porter Airlines"},{"name":"VR-BMF","callsign":"VR-BMF"},{"name":"YU-BNA","callsign":"YU-BNA"},{"name":"Z-LINE","callsign":"Z-LINE"}]},
+    {"key":"L1011","name":"L-1011 TriStar","icao":"L101","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"1 Wes","callsign":"WES"},{"name":"1LegacyFlight","callsign":"LEGACYFLIGHT","operator":"LegacyFlight"},{"name":"1MALÉV","callsign":"FEKETE SEREG"},{"name":"2Poko","callsign":"POKO","operator":"Poko"},{"name":"AerLingus","callsign":"SHAMROCK","operator":"Aer Lingus"},{"name":"Aeroperú","callsign":"AEROPERÚ","operator":"Aeroperú"},{"name":"AirCanada","callsign":"AIR CANADA","operator":"Air Canada"},{"name":"AirFrance","callsign":"AIRFRANS","operator":"Air France"},{"name":"AirTransat","callsign":"AIR TRANSAT","operator":"Air Transat"},{"name":"AirTransatTheOtherOne","callsign":"AIR TRANSAT","operator":"Air Transat"},{"name":"AlgerianAirForce","callsign":"7T-VRA"},{"name":"AngolaAirlines","callsign":"DTA","operator":"Angola Airlines"},{"name":"ATA","callsign":"ATA"},{"name":"BritishAirtours","callsign":"BEATOURS","operator":"British Airtours"},{"name":"BritishAirways","callsign":"SPEEDBIRD","operator":"British Airways"},{"name":"BritishRAF","callsign":"RAFAIR","operator":"Royal Air Force"},{"name":"BWIA","callsign":"WEST INDIAN","operator":"BWIA West Indies Airways"},{"name":"CathayPacific","callsign":"CATHAY","operator":"Cathay Pacific"},{"name":"Delta","callsign":"DELTA","operator":"Delta Air Lines"},{"name":"DragonAir","callsign":"HONG KONG DRAGON","operator":"Dragonair"},{"name":"DragonAirTheOtherOne","callsign":"HONG KONG DRAGON","operator":"Dragonair"},{"name":"Eastern","callsign":"EASTERN","operator":"Eastern Air Lines"},{"name":"Hawaiian","callsign":"HAWAIIAN","operator":"Hawaiian Airlines"},{"name":"LAM","callsign":"MOZAMBIQUE","operator":"LAM Mozambique Airlines"},{"name":"LTU","callsign":"LTU","operator":"LTU International"},{"name":"PanAm","callsign":"CLIPPER","operator":"Pan Am"},{"name":"PSA","callsign":"PSA","operator":"Pacific Southwest Airlines"},{"name":"RoyalCanada","callsign":"ROY","operator":"Royal Canada"},{"name":"RoyalJordanian","callsign":"JORDANIAN","operator":"Royal Jordanian"},{"name":"Saudia","callsign":"SAUDIA","operator":"Saudia"},{"name":"StargazerNG","callsign":"N140SC"},{"name":"StargazerOrbital","callsign":"N140SC"},{"name":"TAP","callsign":"AIR PORTUGAL","operator":"TAP Air Portugal"},{"name":"TWA","callsign":"TWA","operator":"Trans World Airlines"},{"name":"TWA (globe)","callsign":"TWA","operator":"Trans World Airlines"},{"name":"United","callsign":"UNITED","operator":"United Airlines"},{"name":"Worldways","callsign":"WORLDWAYS","operator":"Worldways Canada"}]},
+    {"key":"MD220","name":"McDonnell 119/220","icao":"MD19","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"N119M"},{"name":"N119MAlt"},{"name":"N220N"},{"name":"N4AZ"},{"name":"PANAM","callsign":"CLIPPER","operator":"Pan Am"}]},
+    {"key":"MiG-21","name":"MiG-21 Fishbed","icao":"MG21","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"22+02 luftwaffe","callsign":"LUFTWAFFE","operator":"German Air Force"},{"name":"Egyptian Air Force","callsign":"EGYPT","operator":"Egyptian Air Force"},{"name":"Finnish Air Force","callsign":"FINNFORCE","operator":"Finnish Air Force"},{"name":"Hungarian Air Force","callsign":"HUNGARIAN"},{"name":"Polish Air Force","callsign":"LOTNICTWA"},{"name":"Romanian Air Force","callsign":"ROMAF","operator":"Romanian Air Force"},{"name":"Romanian Air Force 2","callsign":"ROMAF","operator":"Romanian Air Force"},{"name":"Soviet Air","callsign":"Агат"},{"name":"Soviet Air 2","callsign":"Аврора"}]},
+    {"key":"MiG-37","name":"MiG-37 Ferret","icao":"MG37","liveries":[{"name":"Generic"}]},
+    {"key":"SantaSleigh","name":"Santa's Sleigh","icao":"SNTA","liveries":[{"name":"Generic"}]},
+    {"key":"SaturnV","name":"Saturn V","icao":"APLO","liveries":[{"name":"Generic"}]},
+    {"key":"TBM700","name":"TBM 700","icao":"TBM7","liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"2-PLAY"},{"name":"D-FAYX"},{"name":"FACTORY"},{"name":"N275LH"},{"name":"N700CS"},{"name":"N781TM"},{"name":"N997JM"}]}
 ];
 const gameAirports = [
   {
@@ -657,14 +103,35 @@ function getGameAircraft(aircraft) {
     const icao = String(aircraft.icao || '').toUpperCase();
     const normalize = value => String(value).toLowerCase().replace(/[^a-z0-9]/g, '');
     const candidates = [model + variant, aircraft.aircraft_type].filter(Boolean).map(normalize);
-    return gameAircraft.find(item => (candidates.includes(normalize(item.key)) || candidates.includes(normalize(item.name))) &&
-        (variant || !icao || item.icao === icao)) ||
-        gameAircraft.find(item => item.icao === icao && item.key !== '747-200F');
+    return gameAircraft.find(item => candidates.includes(normalize(item.key)) || candidates.includes(normalize(item.name))) ||
+        (icao && gameAircraft.find(item => (item.icao === icao || item.icaoAliases?.includes(icao)) && item.key !== '747-200F')) ||
+        null;
+}
+
+function getGameLiveryRecord(aircraft, model) {
+    const reported = String(aircraft.livery || aircraft.airline || '').trim();
+    if (!model) return null;
+    const normalize = value => value.toLocaleLowerCase().replace(/[\s_-]/g, '');
+    if (reported && !/^no data$/i.test(reported)) {
+        return model.liveries.find(item => normalize(item.name) === normalize(reported)) || null;
+    }
+
+    // Older game servers sometimes report only a callsign tied to a livery.
+    const callsign = String(aircraft.callsign || '').split('-')[0].trim().toUpperCase();
+    if (!callsign) return null;
+    const matches = model.liveries.filter(item => item.callsign?.toUpperCase() === callsign);
+    return matches.length === 1 ? matches[0] : null;
 }
 
 function getGameLivery(aircraft, model) {
     const reported = String(aircraft.livery || aircraft.airline || '').trim();
-    if (!reported) return '';
-    const normalize = value => value.toLowerCase().replace(/[\s_-]/g, '');
-    return model?.liveries?.find(name => normalize(name) === normalize(reported)) || reported;
+    return getGameLiveryRecord(aircraft, model)?.name || (/^no data$/i.test(reported) ? '' : reported);
+}
+
+function getGameOperator(aircraft, model) {
+    const direct = getGameLiveryRecord(aircraft, model)?.operator;
+    if (direct) return direct;
+    const callsign = String(aircraft.callsign || '').split('-')[0].trim().toUpperCase();
+    const operators = new Set(model?.liveries.filter(item => item.callsign?.toUpperCase() === callsign && item.operator).map(item => item.operator));
+    return operators.size === 1 ? operators.values().next().value : '';
 }
