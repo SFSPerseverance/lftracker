@@ -508,6 +508,12 @@ body[data-appearance="atc"] {
 
 .airport-marker text { fill: #ffc; }
 
+.airport-marker text,
+.aircraft-callsign-label,
+.aircraft-silhouette {
+    filter: url(#hard-pixel-edges);
+}
+
 .aircraft-silhouette path {
     fill: #000099;
     stroke: #ffffff;
@@ -538,6 +544,7 @@ body[data-appearance="atc"] {
 }
 
 .map-logo {
+    image-rendering: pixelated;
     position: absolute;
     right: 8px;
     bottom: 8px;
@@ -581,6 +588,7 @@ body[data-appearance="atc"] {
 
 
 #aircraft-image-container img {
+    image-rendering: pixelated;
     filter: url(#indexed-photo);
 }
 
