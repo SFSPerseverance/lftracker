@@ -51,19 +51,21 @@ async function robloxLogin(request, env, url) {
             : new URL('/auth/callback', photoOrigin).href);
     if (url.pathname === '/auth/login') {
         const state = random(), verifier = random();
+        const destination = url.searchParams.get('next') === 'upload' ? 'upload' : 'gallery';
         const authorize = new URL(roblox + '/authorize');
         authorize.search = new URLSearchParams({
             client_id: env.ROBLOX_CLIENT_ID, redirect_uri: callback, response_type: 'code',
             scope: 'openid profile', state, code_challenge: await hash(verifier), code_challenge_method: 'S256'
         });
-        return redirect(authorize.href, [setCookie('__Host-lf-oauth', state + '.' + verifier, 600)]);
+        return redirect(authorize.href, [setCookie('__Host-lf-oauth', state + '.' + verifier + '.' + destination, 600)]);
     }
 
-    const [state, verifier] = (cookie(request, '__Host-lf-oauth') || '').split('.');
+    const [state, verifier, destination] = (cookie(request, '__Host-lf-oauth') || '').split('.');
     const code = url.searchParams.get('code');
+    const returnPage = destination === 'upload' ? '/upload/' : '/';
     const clearState = setCookie('__Host-lf-oauth', '', 0);
     if (!code || !state || !verifier || state !== url.searchParams.get('state')) {
-        return redirect('/?signin=failed', [clearState]);
+        return redirect(returnPage + '?signin=failed', [clearState]);
     }
 
     const token = await fetch(roblox + '/token', {
@@ -73,13 +75,13 @@ async function robloxLogin(request, env, url) {
             client_id: env.ROBLOX_CLIENT_ID, client_secret: env.ROBLOX_CLIENT_SECRET
         })
     });
-    if (!token.ok) return redirect('/?signin=failed', [clearState]);
+    if (!token.ok) return redirect(returnPage + '?signin=failed', [clearState]);
     const { access_token } = await token.json();
-    if (!access_token) return redirect('/?signin=failed', [clearState]);
+    if (!access_token) return redirect(returnPage + '?signin=failed', [clearState]);
     const profile = await fetch(roblox + '/userinfo', { headers: { Authorization: 'Bearer ' + access_token } });
-    if (!profile.ok) return redirect('/?signin=failed', [clearState]);
+    if (!profile.ok) return redirect(returnPage + '?signin=failed', [clearState]);
     const { sub, preferred_username: username, name } = await profile.json();
-    if (!/^\d+$/.test(sub) || typeof username !== 'string') return redirect('/?signin=failed', [clearState]);
+    if (!/^\d+$/.test(sub) || typeof username !== 'string') return redirect(returnPage + '?signin=failed', [clearState]);
     const session = random();
     await env.DB.batch([
         env.DB.prepare('DELETE FROM sessions WHERE expires <= ?').bind(now()),
@@ -87,7 +89,7 @@ async function robloxLogin(request, env, url) {
             .bind(sub, username, typeof name === 'string' ? name : username),
         env.DB.prepare('INSERT INTO sessions VALUES (?, ?, ?)').bind(await hash(session), sub, now() + sessionAge)
     ]);
-    return redirect('/', [clearState, setCookie('__Host-lf-session', session, sessionAge)]);
+    return redirect(returnPage, [clearState, setCookie('__Host-lf-session', session, sessionAge)]);
 }
 
 async function boundedBody(request, limit) {

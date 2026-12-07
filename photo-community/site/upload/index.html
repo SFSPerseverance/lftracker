@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Upload a photo · LegacyFlight</title>
+  <link rel="stylesheet" href="/site.css">
+  <script src="/site.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>LegacyFlight Photo Library</h1>
+    <nav aria-label="Photo library">
+      <a href="/">Browse photos</a>
+      <a href="/upload/" id="upload-link" aria-current="page">Upload a photo</a>
+      <a href="https://sfsperseverance.github.io/lftracker/">Flight tracker</a>
+      <a href="https://sfsperseverance.github.io/lftracker/photos/privacy.html">Privacy policy</a>
+      <a href="https://sfsperseverance.github.io/lftracker/photos/terms.html">Terms of service</a>
+      <a href="/auth/login?next=upload" id="sign-in">Sign in with Roblox</a>
+      <button id="sign-out" hidden>Sign out</button>
+    </nav>
+    <p id="account" hidden></p>
+  </header>
+  <main>
+    <p id="status" role="status"></p>
+    <section id="upload">
+      <h2>Upload a photo</h2>
+      <p id="upload-signin" hidden><a href="/auth/login?next=upload">Sign in with Roblox to upload a photo.</a></p>
+      <form id="upload-form" hidden>
+        <label>Aircraft <select name="aircraft" id="upload-aircraft" required></select></label>
+        <label>Livery <select name="livery" id="upload-livery" required></select></label>
+        <fieldset id="configuration" hidden>
+          <legend>Aircraft configuration</legend>
+          <div id="configuration-fields"></div>
+        </fieldset>
+        <label>Photo (JPEG, PNG or WebP, up to 6 MB)
+          <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required>
+        </label>
+        <label>Caption <textarea name="caption" maxlength="300"></textarea></label>
+        <button>Publish photo</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
