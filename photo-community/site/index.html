@@ -4,15 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LegacyFlight Photo Library</title>
-  <link rel="stylesheet" href="/site.css?v=3">
-  <script src="/dither.js?v=3" defer></script>
-  <script src="/site.js" defer></script>
+  <link rel="stylesheet" href="/site.css?v=4">
+  <script src="/dither.js?v=4" defer></script>
+  <script src="/site.js?v=4" defer></script>
 </head>
 <body>
   <header>
     <h1>LegacyFlight Photo Library</h1>
     <nav aria-label="Photo library">
       <a href="/">Browse photos</a>
+      <a href="/?album=own" id="album-link">Own Album</a>
       <a href="/upload/" id="upload-link">Upload a photo</a>
       <a href="https://sfsperseverance.github.io/lftracker/">Flight tracker</a>
       <a href="https://sfsperseverance.github.io/lftracker/photos/privacy.html">Privacy policy</a>
@@ -33,6 +34,12 @@
       </form>
       <div id="gallery" class="gallery"></div>
       <button type="button" id="more" hidden>Load more photos</button>
+    </section>
+    <section id="own-album" hidden aria-labelledby="own-album-title">
+      <h2 id="own-album-title">Own Album</h2>
+      <p id="album-signin" hidden><a href="/auth/login?next=album">Sign in with Roblox</a> to see your uploads.</p>
+      <div id="album-gallery" class="gallery"></div>
+      <button type="button" id="album-more" hidden>Load more photos</button>
     </section>
     <section id="photo-detail" hidden aria-labelledby="photo-title">
       <h2 id="photo-title"></h2>

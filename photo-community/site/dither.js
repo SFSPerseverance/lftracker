@@ -23,7 +23,8 @@ async function applyPhotoDither(image, maxWidth, strength = 1) {
     try {
         await input.decode();
         if (image.src !== source) return;
-        const reduction = Math.min(1, maxWidth / input.naturalWidth, 1200 / input.naturalHeight);
+        const displayWidth = image.clientWidth || maxWidth;
+        const reduction = Math.min(1, Math.min(displayWidth, maxWidth) / input.naturalWidth, 1200 / input.naturalHeight);
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(input.naturalWidth * reduction));
         canvas.height = Math.max(1, Math.round(input.naturalHeight * reduction));
@@ -32,7 +33,9 @@ async function applyPhotoDither(image, maxWidth, strength = 1) {
         context.drawImage(input, 0, 0, canvas.width, canvas.height);
         const { width, height } = canvas;
         const frame = context.getImageData(0, 0, width, height);
-        quantizePhotoPixels(frame.data, width, height, strength);
+        const shortSide = Math.min(width, height);
+        const ditherScale = Math.min(1, Math.max(0, (shortSide - 120) / 480));
+        quantizePhotoPixels(frame.data, width, height, strength * ditherScale);
         context.putImageData(frame, 0, 0);
         image.src = canvas.toDataURL('image/png');
     } catch {

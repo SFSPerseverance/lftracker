@@ -52,7 +52,8 @@ async function robloxLogin(request, env, url) {
             : new URL('/auth/callback', photoOrigin).href);
     if (url.pathname === '/auth/login') {
         const state = random(), verifier = random();
-        const destination = url.searchParams.get('next') === 'upload' ? 'upload' : 'gallery';
+        const next = url.searchParams.get('next');
+        const destination = ['upload', 'album'].includes(next) ? next : 'gallery';
         const authorize = new URL(roblox + '/authorize');
         authorize.search = new URLSearchParams({
             client_id: env.ROBLOX_CLIENT_ID, redirect_uri: callback, response_type: 'code',
@@ -63,10 +64,11 @@ async function robloxLogin(request, env, url) {
 
     const [state, verifier, destination] = (cookie(request, '__Host-lf-oauth') || '').split('.');
     const code = url.searchParams.get('code');
-    const returnPage = destination === 'upload' ? '/upload/' : '/';
+    const returnPage = destination === 'upload' ? '/upload/' : destination === 'album' ? '/?album=own' : '/';
+    const failurePage = returnPage + (destination === 'album' ? '&' : '?') + 'signin=failed';
     const clearState = setCookie('__Host-lf-oauth', '', 0);
     if (!code || !state || !verifier || state !== url.searchParams.get('state')) {
-        return redirect(returnPage + '?signin=failed', [clearState]);
+        return redirect(failurePage, [clearState]);
     }
 
     const token = await fetch(roblox + '/token', {
@@ -76,13 +78,13 @@ async function robloxLogin(request, env, url) {
             client_id: env.ROBLOX_CLIENT_ID, client_secret: env.ROBLOX_CLIENT_SECRET
         })
     });
-    if (!token.ok) return redirect(returnPage + '?signin=failed', [clearState]);
+    if (!token.ok) return redirect(failurePage, [clearState]);
     const { access_token } = await token.json();
-    if (!access_token) return redirect(returnPage + '?signin=failed', [clearState]);
+    if (!access_token) return redirect(failurePage, [clearState]);
     const profile = await fetch(roblox + '/userinfo', { headers: { Authorization: 'Bearer ' + access_token } });
-    if (!profile.ok) return redirect(returnPage + '?signin=failed', [clearState]);
+    if (!profile.ok) return redirect(failurePage, [clearState]);
     const { sub, preferred_username: username, name } = await profile.json();
-    if (!/^\d+$/.test(sub) || typeof username !== 'string') return redirect(returnPage + '?signin=failed', [clearState]);
+    if (!/^\d+$/.test(sub) || typeof username !== 'string') return redirect(failurePage, [clearState]);
     const session = random();
     await env.DB.batch([
         env.DB.prepare('DELETE FROM sessions WHERE expires <= ?').bind(now()),
@@ -137,13 +139,14 @@ function photoOutput(row) {
 
 const selectPhoto = 'SELECT p.id,p.aircraft,p.livery,p.configuration,p.caption,p.created,p.score,u.username FROM photos p JOIN users u ON p.user_id=u.id';
 
-async function listPhotos(db, url, trackerOrigin) {
+async function listPhotos(db, url, trackerOrigin, ownerId) {
     const aircraft = url.searchParams.get('aircraft');
     const livery = url.searchParams.get('livery');
-    const top = url.searchParams.get('top') === '1';
+    const top = !ownerId && url.searchParams.get('top') === '1';
     if (top && (!aircraft || !livery)) throw new RequestError(400, 'Aircraft and livery are required.');
     const page = Math.min(1000, Math.max(0, Number.parseInt(url.searchParams.get('page'), 10) || 0));
     const clauses = [], values = [];
+    if (ownerId) { clauses.push('p.user_id = ?'); values.push(ownerId); }
     if (aircraft) { clauses.push('p.aircraft = ?'); values.push(aircraft); }
     if (livery) { clauses.push('p.livery = ?'); values.push(livery); }
     const where = clauses.length ? ' WHERE ' + clauses.join(' AND ') : '';
@@ -206,7 +209,7 @@ export default {
             if (request.method === 'GET' && image) {
                 const object = await env.IMAGES.get(image[1]);
                 if (!object) throw new RequestError(404, 'Photo not found.');
-                const headers = new Headers({ 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" });
+                const headers = new Headers({ 'Cache-Control': 'public, max-age=0, must-revalidate', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" });
                 object.writeHttpMetadata(headers);
                 if (env.TRACKER_ORIGIN) headers.set('Access-Control-Allow-Origin', env.TRACKER_ORIGIN);
                 return new Response(object.body, { headers });
@@ -220,11 +223,12 @@ export default {
             }
             if (request.method === 'GET' && pathname === '/api/catalog') return json({ catalog });
             if (request.method === 'GET' && pathname === '/api/photos') return await listPhotos(env.DB, url, env.TRACKER_ORIGIN);
-            if (!['GET', 'POST'].includes(request.method)) throw new RequestError(405, 'Method not allowed.');
-            if (request.method === 'POST' && request.headers.get('Origin') !== url.origin) throw new RequestError(403, 'Invalid request origin.');
+            if (!['GET', 'POST', 'DELETE'].includes(request.method)) throw new RequestError(405, 'Method not allowed.');
+            if (request.method !== 'GET' && request.headers.get('Origin') !== url.origin) throw new RequestError(403, 'Invalid request origin.');
             const user = await currentUser(request, env.DB);
-            if (request.method === 'POST' && !user) throw new RequestError(401, 'Sign in with Roblox first.');
+            if ((request.method !== 'GET' || pathname === '/api/me/photos') && !user) throw new RequestError(401, 'Sign in with Roblox first.');
             if (pathname === '/api/me' && request.method === 'GET') return json({ user });
+            if (pathname === '/api/me/photos' && request.method === 'GET') return await listPhotos(env.DB, url, null, user.id);
             if (pathname === '/api/logout' && request.method === 'POST') {
                 await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await hash(cookie(request, '__Host-lf-session'))).run();
                 return json({ ok: true }, 200, { 'Set-Cookie': setCookie('__Host-lf-session', '', 0) });
@@ -234,6 +238,13 @@ export default {
             const match = pathname.match(/^\/api\/photos\/([0-9a-f-]{36})(?:\/(vote|comments))?$/);
             if (!match) throw new RequestError(404, 'Page not found.');
             const [, id, action] = match;
+            if (!action && request.method === 'DELETE') {
+                const owned = await env.DB.prepare('SELECT id FROM photos WHERE id=? AND user_id=?').bind(id, user.id).first();
+                if (!owned) throw new RequestError(404, 'Photo not found in your album.');
+                await env.IMAGES.delete(id);
+                await env.DB.prepare('DELETE FROM photos WHERE id=? AND user_id=?').bind(id, user.id).run();
+                return json({ ok: true });
+            }
             const photo = await env.DB.prepare(selectPhoto + ' WHERE p.id = ?').bind(id).first();
             if (!photo) throw new RequestError(404, 'Photo not found.');
             if (!action && request.method === 'GET') {
