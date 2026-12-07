@@ -1,4 +1,4 @@
-// Ordered dithering to 4 levels per channel: 4 × 4 × 4 = 64 colors.
+// Ordered dithering with an RGB332 palette: 8 red × 8 green × 4 blue = 256 colors.
 const photoDitherMatrix = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 function quantizePhotoPixels(pixels, width, height, strength = 1) {
@@ -7,7 +7,9 @@ function quantizePhotoPixels(pixels, width, height, strength = 1) {
             const pattern = (photoDitherMatrix[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
             const threshold = 0.5 + (pattern - 0.5) * strength;
             for (let c = 0; c < 3; c++) {
-                pixels[i + c] = Math.min(3, Math.floor(pixels[i + c] / 85 + threshold)) * 85;
+                const lastLevel = c === 2 ? 3 : 7;
+                const level = Math.min(lastLevel, Math.floor(pixels[i + c] * lastLevel / 255 + threshold));
+                pixels[i + c] = Math.round(level * 255 / lastLevel);
             }
         }
     }

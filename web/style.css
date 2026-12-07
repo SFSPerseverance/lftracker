@@ -20,15 +20,13 @@ html, body {
   position: relative;
 }
 
-/* Inline SVG: use vector transforms, preserve visual fidelity */
+/* Keep map geometry sharp at every zoom level. */
 #map-container svg {
   display: block;
   user-select: none;
   -webkit-user-drag: none;
-  /* remove any pixel-raster scaling hints */
-  image-rendering: auto !important;
-  shape-rendering: geometricPrecision !important;
-  text-rendering: geometricPrecision !important;
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
   transform-origin: 0 0;       /* top-left origin for transforms */
   will-change: transform;
   pointer-events: auto;

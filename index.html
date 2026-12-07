@@ -8,7 +8,7 @@ Total output lines: 185
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>LFTracker</title>
-  <link rel="stylesheet" href="web/style.css" />
+  <link rel="stylesheet" href="web/style.css?v=3" />
   <link rel="stylesheet" href="web/panelstyle.css">
   <link rel="icon" type="image/png" href="/lftracker/favicon-96x96.png" sizes="96x96" />
   <link rel="icon" type="image/svg+xml" href="/lftracker/favicon.svg" />
@@ -16,16 +16,21 @@ Total output lines: 185
   <link rel="apple-touch-icon" sizes="180x180" href="/lftracker/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="LFTracker" />
   <link rel="manifest" href="/lftracker/site.webmanifest" />
-  <link rel="stylesheet" href="web/appearance.css" />
+  <link rel="stylesheet" href="web/appearance.css?v=3" />
 </head>
 
 <body data-appearance="terrain">
   <svg class="text-filters" width="0" height="0" aria-hidden="true" focusable="false">
     <defs>
+      <filter id="hard-pixel-edges">
+        <feComponentTransfer>
+          <feFuncA type="discrete" tableValues="0 1" />
+        </feComponentTransfer>
+      </filter>
       <filter id="indexed-photo" color-interpolation-filters="sRGB">
         <feComponentTransfer>
-          <feFuncR type="discrete" tableValues="0 .333333 .666667 1" />
-          <feFuncG type="discrete" tableValues="0 .333333 .666667 1" />
+          <feFuncR type="discrete" tableValues="0 .141176 .286275 .427451 .572549 .713725 .858824 1" />
+          <feFuncG type="discrete" tableValues="0 .141176 .286275 .427451 .572549 .713725 .858824 1" />
           <feFuncB type="discrete" tableValues="0 .333333 .666667 1" />
         </feComponentTransfer>
       </filter>
@@ -179,7 +184,7 @@ Total output lines: 185
   <script src="web/airport-panel.js"></script>
   <script src="web/atc-display.js"></script>
   <script src="web/script.js"></script>
-  <script src="photo-community/site/dither.js?v=2"></script>
+  <script src="photo-community/site/dither.js?v=3"></script>
   <script src="web/photo-community-config.js"></script>
   <script src="web/aircraftpanel.js?v=2"></script>
 </body>
