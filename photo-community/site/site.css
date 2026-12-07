@@ -46,15 +46,21 @@ button:active { border-color: #666 #fff #fff #666; }
 textarea { min-height: 4rem; width: min(30rem, 75vw); }
 fieldset { min-width: 0; max-width: calc(100% - 1rem); border: 1px solid #999; }
 #configuration-fields { display: flex; flex-wrap: wrap; gap: .6rem; }
-.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 8px; }
-.gallery a { display: block; border: 1px solid #999; padding: 6px; }
+.gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.gallery > p { grid-column: 1 / -1; }
+.gallery article { min-width: 0; border: 1px solid #999; padding: 6px; overflow-wrap: anywhere; }
+.gallery article a { display: block; }
+.gallery article button { margin-top: 6px; }
 .gallery strong { display: block; }
 .gallery p { margin: 4px 0 0; }
 .gallery img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: 6px; background: #eee; }
 :is(.gallery, #photo-content) img { image-rendering: pixelated; }
 #photo-content img { display: block; max-width: 100%; max-height: 70dvh; }
-#more { margin-top: 8px; }
+:is(#more, #album-more) { margin-top: 8px; }
 [hidden] { display: none !important; }
+@media (max-width: 760px) {
+    .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (pointer: coarse) {
     button, select { min-height: 44px; }
     nav a { display: inline-flex; align-items: center; min-height: 44px; }

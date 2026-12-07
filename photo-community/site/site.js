@@ -2,7 +2,9 @@ const $ = id => document.getElementById(id);
 const status = $('status');
 const message = text => { status.textContent = text; };
 const make = (tag, text) => { const node = document.createElement(tag); if (text) node.textContent = text; return node; };
-const photoId = new URLSearchParams(location.search).get('photo');
+const query = new URLSearchParams(location.search);
+const photoId = query.get('photo');
+const ownAlbum = query.get('album') === 'own' && !photoId;
 const uploadForm = $('upload-form');
 const filters = $('filters');
 let catalog = [], user, page = 0, galleryVersion = 0;
@@ -73,31 +75,50 @@ function photoHeading(photo) {
 
 function imageNode(photo) {
     const image = make('img');
-    image.src = photo.url;
     image.alt = photoHeading(photo);
     image.loading = 'lazy';
-    image.addEventListener('load', () => applyPhotoDither(image, photoId ? 1200 : 480), { once: true });
+    image.addEventListener('load', () => applyPhotoDither(image, photoId ? 1200 : 480, photoId ? 0.65 : 0.25), { once: true });
+    image.src = photo.url;
     return image;
 }
 
 async function loadGallery(reset = false) {
     const version = ++galleryVersion;
     if (reset) page = 0;
-    const search = new URLSearchParams({
-        page, aircraft: $('filter-aircraft').value, livery: $('filter-livery').value
-    });
-    const data = await api('/photos?' + search);
+    const search = new URLSearchParams({ page });
+    if (!ownAlbum) {
+        search.set('aircraft', $('filter-aircraft').value);
+        search.set('livery', $('filter-livery').value);
+    }
+    const data = await api((ownAlbum ? '/me/photos?' : '/photos?') + search);
     if (version !== galleryVersion) return;
-    const gallery = $('gallery');
+    const gallery = $(ownAlbum ? 'album-gallery' : 'gallery');
     if (reset) gallery.replaceChildren();
-    if (!data.photos.length && reset) gallery.append(make('p', 'No photos found.'));
+    if (!data.photos.length && reset) gallery.append(make('p', ownAlbum ? 'You haven’t uploaded any photos yet.' : 'No photos found.'));
     for (const photo of data.photos) {
         const link = make('a');
         link.href = photo.page;
         link.append(imageNode(photo), make('strong', photoHeading(photo)), make('p', 'Photo by ' + photo.username + ' · ' + photo.score + ' votes'));
-        gallery.append(link);
+        const card = make('article');
+        card.append(link);
+        if (ownAlbum) {
+            const remove = make('button', 'Delete photo');
+            remove.type = 'button';
+            remove.setAttribute('aria-label', 'Delete photo of ' + photoHeading(photo));
+            remove.addEventListener('click', () => {
+                if (!window.confirm('Permanently delete this photo and its comments?')) return;
+                perform(remove, async () => {
+                    await api('/photos/' + encodeURIComponent(photo.id), { method: 'DELETE' });
+                    card.remove();
+                    await loadGallery(true);
+                    message('Photo deleted.');
+                });
+            });
+            card.append(remove);
+        }
+        gallery.append(card);
     }
-    $('more').hidden = !data.more;
+    $(ownAlbum ? 'album-more' : 'more').hidden = !data.more;
     page++;
 }
 
@@ -147,7 +168,7 @@ filters?.addEventListener('submit', event => {
     event.preventDefault();
     perform(filters.querySelector('button'), () => loadGallery(true));
 });
-$('more')?.addEventListener('click', event => perform(event.currentTarget, () => loadGallery()));
+$(ownAlbum ? 'album-more' : 'more')?.addEventListener('click', event => perform(event.currentTarget, () => loadGallery()));
 $('filter-aircraft')?.addEventListener('change', () => refreshLiveries('filter-aircraft', 'filter-livery', 'All liveries'));
 $('upload-aircraft')?.addEventListener('change', () => refreshUploadOptions());
 $('upload-livery')?.addEventListener('change', () => refreshUploadOptions(true));
@@ -193,13 +214,20 @@ $('sign-out')?.addEventListener('click', event => perform(event.currentTarget, a
                 modelSelections('upload-aircraft', null);
                 refreshUploadOptions();
             }
+        } else if (ownAlbum) {
+            $('browse').hidden = true;
+            $('own-album').hidden = false;
+            $('album-link').setAttribute('aria-current', 'page');
+            $('sign-in').href = '/auth/login?next=album';
+            $('album-signin').hidden = Boolean(user);
+            if (user) await loadGallery(true);
         } else {
             modelSelections('filter-aircraft', 'All aircraft');
             refreshLiveries('filter-aircraft', 'filter-livery', 'All liveries');
             if (photoId) await showPhoto();
             else await loadGallery(true);
         }
-        if (new URLSearchParams(location.search).has('signin')) message('Roblox sign-in could not be completed.');
+        if (query.has('signin')) message('Roblox sign-in could not be completed.');
     } catch (error) {
         message(error.message);
     }

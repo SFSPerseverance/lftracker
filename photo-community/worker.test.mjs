@@ -71,6 +71,7 @@ test('Roblox sign-in, session auth, uploads, ranked photos, votes, and comments'
     const callback = await call('/auth/callback?state=bad&code=test', { headers: { Cookie: oauthCookie } });
     assert.equal(callback.headers.get('Location'), '/upload/?signin=failed');
 
+    let profile = { sub: '12345', preferred_username: 'pilot', name: 'Test Pilot' };
     t.mock.method(globalThis, 'fetch', async (url, init) => {
         if (url.endsWith('/token')) {
             assert.equal(init.body.get('redirect_uri'), origin + '/auth/callback');
@@ -78,7 +79,7 @@ test('Roblox sign-in, session auth, uploads, ranked photos, votes, and comments'
             return Response.json({ access_token: 'fixture' });
         }
         assert.equal(init.headers.Authorization, 'Bearer fixture');
-        return Response.json({ sub: '12345', preferred_username: 'pilot', name: 'Test Pilot' });
+        return Response.json(profile);
     });
     const good = await call('/auth/callback?state=' + state + '&code=test', { headers: { Cookie: oauthCookie } });
     assert.equal(good.headers.get('Location'), '/upload/');
@@ -118,8 +119,29 @@ test('Roblox sign-in, session auth, uploads, ranked photos, votes, and comments'
     const rows = (await top.json()).photos;
     assert.equal(rows.length, 5);
     assert.equal(rows[0].id, ids[0]);
-    assert.equal((await call(rows[0].url)).headers.get('Content-Type'), 'image/png');
+    const original = await call(rows[0].url);
+    assert.equal(original.headers.get('Content-Type'), 'image/png');
+    assert.deepEqual(await original.arrayBuffer(), await upload().get('image').arrayBuffer());
     assert.equal((await write(photo + '/vote', { active: false })).score, 0);
+
+    profile = { sub: '56789', preferred_username: 'other', name: 'Other Pilot' };
+    const albumLogin = await call('/auth/login?next=album');
+    const albumState = new URL(albumLogin.headers.get('Location')).searchParams.get('state');
+    const albumSession = await call('/auth/callback?state=' + albumState + '&code=test', {
+        headers: { Cookie: albumLogin.headers.get('Set-Cookie').split(';')[0] }
+    });
+    assert.equal(albumSession.headers.get('Location'), '/?album=own');
+    const otherHeaders = { Cookie: albumSession.headers.getSetCookie().find(value => value.startsWith('__Host-lf-session=')).split(';')[0], Origin: origin };
+    const album = '/api/me/photos';
+    assert.equal((await call(album)).status, 401);
+    assert.deepEqual((await (await call(album, { headers: otherHeaders })).json()).photos, []);
+    assert.equal((await (await call(album, { headers })).json()).photos.length, 6);
+    assert.equal((await call(photo, { method: 'DELETE', headers: otherHeaders })).status, 404);
+    assert.equal((await call(photo, { method: 'DELETE', headers: { ...headers, Origin: 'https://other.example.test' } })).status, 403);
+    assert.equal((await call(photo, { method: 'DELETE', headers })).status, 200);
+    assert.equal((await call(photo, { headers })).status, 404);
+    assert.equal((await call(rows[0].url)).status, 404);
+    assert.equal((await (await call(album, { headers })).json()).photos.length, 5);
     await write('/api/logout', {});
     assert.equal((await (await call('/api/me', { headers })).json()).user, null);
 });
