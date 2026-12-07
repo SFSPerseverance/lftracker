@@ -54,6 +54,11 @@ function createAircraftPanel() {
 
   panel.appendChild(imageContainer);
 
+  const gallery = document.createElement('div');
+  gallery.id = 'aircraft-photo-gallery';
+  gallery.hidden = true;
+  panel.appendChild(gallery);
+
   // Row for type + operator
   const typeRow = document.createElement('div');
   typeRow.id = 'aircraft-type-row';
@@ -256,7 +261,7 @@ window.refreshFlightTelemetry = function (aircraft) {
 
   panel.querySelector('#aircraft-callsign').textContent = aircraft.callsign || 'Unknown callsign';
   panel.querySelector('#aircraft-type').textContent = icao ? typeName + ' · ' + icao : typeName;
-  panel.querySelector('#aircraft-airline').textContent = callsignToAirline[baseCallsign] || '';
+  panel.querySelector('#aircraft-airline').textContent = getGameOperator(aircraft, model) || callsignToAirline[baseCallsign] || '';
   const rows = [
     ['Server ID', getAircraftServerId(aircraft).slice(-6) || 'Unknown'],
     ['Livery', livery],
@@ -286,6 +291,62 @@ window.refreshFlightTelemetry = function (aircraft) {
   telemetry.hidden = telemetry.childElementCount === 0;
 };
 
+async function loadCommunityAircraftPhotos(aircraft, model) {
+  const livery = getGameLiveryRecord(aircraft, model);
+  if (!PHOTO_COMMUNITY_ORIGIN || !model || !livery) return [];
+  const endpoint = new URL('/api/photos', PHOTO_COMMUNITY_ORIGIN);
+  endpoint.search = new URLSearchParams({ top: '1', aircraft: model.key, livery: livery.name });
+  try {
+    const response = await fetch(endpoint, { signal: AbortSignal.timeout(6000) });
+    if (!response.ok) return [];
+    const { photos } = await response.json();
+    return Array.isArray(photos) ? photos.slice(0, 5).map(photo => ({
+      url: new URL(photo.url, endpoint).href,
+      page: new URL(photo.page, endpoint).href,
+      uploaderId: photo.username,
+      score: photo.score
+    })) : [];
+  } catch {
+    return [];
+  }
+}
+
+function showAircraftPhotos(photos, aircraft, imageContainer, gallery, alt) {
+  const display = index => {
+    const selected = photos[index];
+    imageContainer.replaceChildren();
+    const image = document.createElement('img');
+    image.alt = alt;
+    image.src = selected.url;
+    image.onerror = () => {
+      if (window.selectedAircraft === aircraft && image.parentElement === imageContainer) {
+        imageContainer.textContent = 'Image failed to load';
+      }
+    };
+    imageContainer.append(image);
+    if (selected.uploaderId) {
+      const credit = document.createElement(selected.page ? 'a' : 'div');
+      credit.className = 'aircraft-photo-credit';
+      credit.textContent = 'Photo by ' + selected.uploaderId;
+      if (selected.page) credit.href = selected.page;
+      imageContainer.append(credit);
+    }
+    [...gallery.children].forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+  };
+
+  photos.forEach((photo, index) => {
+    if (!photo.page) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = String(index + 1);
+    button.setAttribute('aria-label', 'Photo ' + (index + 1) + ', ' + photo.score + ' votes');
+    button.addEventListener('click', () => display(index));
+    gallery.append(button);
+  });
+  gallery.hidden = !gallery.childElementCount;
+  display(0);
+}
+
 window.showAircraftDetails = async function (aircraft) {
   closeAirportDetails();
   closeAircraftPanel();
@@ -299,6 +360,9 @@ window.showAircraftDetails = async function (aircraft) {
   const panel = createAircraftPanel();
   const imageContainer = panel.querySelector('#aircraft-image-container');
   const pilotEl = panel.querySelector('#aircraft-pilot');
+  const gallery = panel.querySelector('#aircraft-photo-gallery');
+  gallery.replaceChildren();
+  gallery.hidden = true;
   pilotEl.textContent = aircraft.pilot ? 'Pilot ' + aircraft.pilot : 'Unknown pilot';
   imageContainer.textContent = 'Loading image…';
   refreshFlightTelemetry(aircraft);
@@ -313,24 +377,19 @@ window.showAircraftDetails = async function (aircraft) {
       if (username && window.selectedAircraft === aircraft) pilotEl.textContent = username;
     })(),
     (async () => {
-      const image = icao ? await getAircraftImage(icao, livery) : null;
+      const photos = await loadCommunityAircraftPhotos(aircraft, model);
       if (window.selectedAircraft !== aircraft) return;
-
-      imageContainer.textContent = image?.url ? '' : 'No image available';
-      if (!image?.url) return;
-      const photo = document.createElement('img');
-      photo.alt = icao + ' · ' + (getGameLivery(aircraft, model) || livery);
-      photo.onerror = () => {
-        if (window.selectedAircraft === aircraft) imageContainer.textContent = 'Image failed to load';
-      };
-      photo.src = image.url;
-      imageContainer.append(photo);
-      if (image.uploaderId) {
-        const credit = document.createElement('div');
-        credit.className = 'aircraft-photo-credit';
-        credit.textContent = 'Photo by ' + image.uploaderId;
-        imageContainer.append(credit);
+      if (!photos.length && icao) {
+        const name = (getGameLivery(aircraft, model) || 'GENERIC').toUpperCase();
+        const legacy = await getAircraftImage(icao, name);
+        if (legacy?.url) photos.push(legacy);
       }
+      if (window.selectedAircraft !== aircraft) return;
+      if (!photos.length) {
+        imageContainer.textContent = 'No image available';
+        return;
+      }
+      showAircraftPhotos(photos, aircraft, imageContainer, gallery, icao + ' · ' + (getGameLivery(aircraft, model) || livery));
     })()
   ]);
 };

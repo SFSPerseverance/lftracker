@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LegacyFlight Photo Library</title>
+  <link rel="stylesheet" href="/site.css">
+  <script src="/site.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>LegacyFlight Photo Library</h1>
+    <nav aria-label="Photo library">
+      <a href="/">Browse photos</a>
+      <a href="#upload" id="upload-link" hidden>Upload a photo</a>
+      <a href="https://sfsperseverance.github.io/lftracker/">Flight tracker</a>
+      <a href="/auth/login" id="sign-in">Sign in with Roblox</a>
+      <button id="sign-out" hidden>Sign out</button>
+    </nav>
+    <p id="account" hidden></p>
+  </header>
+  <main>
+    <p id="status" role="status"></p>
+    <section id="browse">
+      <h2>Aircraft photos</h2>
+      <form id="filters">
+        <label>Aircraft <select id="filter-aircraft"></select></label>
+        <label>Livery <select id="filter-livery"></select></label>
+        <button>Search</button>
+      </form>
+      <div id="gallery" class="gallery"></div>
+      <button type="button" id="more" hidden>Load more photos</button>
+    </section>
+    <section id="photo-detail" hidden aria-labelledby="photo-title">
+      <h2 id="photo-title"></h2>
+      <div id="photo-content"></div>
+      <h3>Comments</h3>
+      <ol id="comments"></ol>
+      <form id="comment-form" hidden>
+        <label>Comment <textarea name="body" required maxlength="500"></textarea></label>
+        <button>Post comment</button>
+      </form>
+    </section>
+    <section id="upload" hidden>
+      <h2>Upload a photo</h2>
+      <form id="upload-form">
+        <label>Aircraft <select name="aircraft" id="upload-aircraft" required></select></label>
+        <label>Livery <select name="livery" id="upload-livery" required></select></label>
+        <fieldset id="configuration" hidden>
+          <legend>Aircraft configuration</legend>
+          <div id="configuration-fields"></div>
+        </fieldset>
+        <label>Photo (JPEG, PNG or WebP, up to 6 MB)
+          <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required>
+        </label>
+        <label>Caption <textarea name="caption" maxlength="300"></textarea></label>
+        <button>Publish photo</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
