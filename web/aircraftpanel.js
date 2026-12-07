@@ -318,7 +318,7 @@ function showAircraftPhotos(photos, aircraft, imageContainer, gallery, alt) {
     const image = document.createElement('img');
     image.alt = alt;
     image.src = selected.url;
-    image.addEventListener('load', () => applyPhotoDither(image, 640), { once: true });
+    image.addEventListener('load', () => applyPhotoDither(image, 640, 0.4), { once: true });
     image.onerror = () => {
       if (window.selectedAircraft === aircraft && image.parentElement === imageContainer) {
         imageContainer.textContent = 'Image failed to load';
@@ -422,3 +422,4 @@ document.addEventListener('keydown', (e) => {
     closeAircraftPanel();
   }
 });
+
