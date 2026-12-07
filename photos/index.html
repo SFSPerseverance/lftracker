@@ -389,7 +389,7 @@
   <script src="../web/game-data.js"></script>
   <script src="../web/photo-community-config.js"></script>
   <script>
-    if (PHOTO_COMMUNITY_ORIGIN) location.replace(PHOTO_COMMUNITY_ORIGIN);
+    if (PHOTO_COMMUNITY_ORIGIN && PHOTO_COMMUNITY_UPLOADS_ENABLED) location.replace(PHOTO_COMMUNITY_ORIGIN);
     const SUPABASE_URL = 'https://qhffydtxzlwoxgllvtif.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFoZmZ5ZHR4emx3b3hnbGx2dGlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjI1NzkwNjAsImV4cCI6MjA3ODE1NTA2MH0.CAacFj8c14KlGu0HJ_1Zjf6hVadaGd5hPJleH8zftIQ';
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
