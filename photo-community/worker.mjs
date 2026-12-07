@@ -44,7 +44,11 @@ async function robloxLogin(request, env, url) {
     if (!env.ROBLOX_CLIENT_ID || !env.ROBLOX_CLIENT_SECRET || !env.PHOTO_ORIGIN) {
         throw new RequestError(503, 'Roblox sign-in has not been configured.');
     }
-    const callback = new URL('/auth/callback', env.PHOTO_ORIGIN).href;
+    const photoOrigin = new URL(env.PHOTO_ORIGIN);
+    const callback = env.ROBLOX_REDIRECT_URI ||
+        (photoOrigin.origin === 'https://lftracker-photos.sfsperseverance.workers.dev'
+            ? 'https://sfsperseverance.github.io/lftracker/photos/auth/callback.html'
+            : new URL('/auth/callback', photoOrigin).href);
     if (url.pathname === '/auth/login') {
         const state = random(), verifier = random();
         const authorize = new URL(roblox + '/authorize');
