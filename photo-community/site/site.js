@@ -142,15 +142,15 @@ async function perform(control, action) {
     finally { control.disabled = false; }
 }
 
-filters.addEventListener('submit', event => {
+filters?.addEventListener('submit', event => {
     event.preventDefault();
     perform(filters.querySelector('button'), () => loadGallery(true));
 });
-$('more').addEventListener('click', event => perform(event.currentTarget, () => loadGallery()));
-$('filter-aircraft').addEventListener('change', () => refreshLiveries('filter-aircraft', 'filter-livery', 'All liveries'));
-$('upload-aircraft').addEventListener('change', () => refreshUploadOptions());
-$('upload-livery').addEventListener('change', () => refreshUploadOptions(true));
-uploadForm.addEventListener('submit', event => {
+$('more')?.addEventListener('click', event => perform(event.currentTarget, () => loadGallery()));
+$('filter-aircraft')?.addEventListener('change', () => refreshLiveries('filter-aircraft', 'filter-livery', 'All liveries'));
+$('upload-aircraft')?.addEventListener('change', () => refreshUploadOptions());
+$('upload-livery')?.addEventListener('change', () => refreshUploadOptions(true));
+uploadForm?.addEventListener('submit', event => {
     event.preventDefault();
     perform(uploadForm.querySelector('button'), async () => {
         const body = new FormData(uploadForm);
@@ -160,7 +160,7 @@ uploadForm.addEventListener('submit', event => {
         location.href = '/?photo=' + encodeURIComponent(id);
     });
 });
-$('comment-form').addEventListener('submit', event => {
+$('comment-form')?.addEventListener('submit', event => {
     event.preventDefault();
     const form = event.currentTarget;
     perform(form.querySelector('button'), async () => {
@@ -169,7 +169,7 @@ $('comment-form').addEventListener('submit', event => {
         await showPhoto();
     });
 });
-$('sign-out').addEventListener('click', event => perform(event.currentTarget, async () => {
+$('sign-out')?.addEventListener('click', event => perform(event.currentTarget, async () => {
     await post('/logout');
     location.href = '/';
 }));
@@ -179,17 +179,25 @@ $('sign-out').addEventListener('click', event => perform(event.currentTarget, as
         const [models, session] = await Promise.all([api('/catalog'), api('/me')]);
         catalog = models.catalog;
         user = session.user;
-        modelSelections('filter-aircraft', 'All aircraft');
-        refreshLiveries('filter-aircraft', 'filter-livery', 'All liveries');
         if (user) {
             $('account').textContent = 'Signed in as ' + user.username;
-            $('account').hidden = $('sign-out').hidden = $('upload-link').hidden = $('upload').hidden = false;
+            $('account').hidden = $('sign-out').hidden = false;
             $('sign-in').hidden = true;
-            modelSelections('upload-aircraft', null);
-            refreshUploadOptions();
         }
-        if (photoId) await showPhoto();
-        else await loadGallery(true);
+
+        if (uploadForm) {
+            $('upload-signin').hidden = Boolean(user);
+            uploadForm.hidden = !user;
+            if (user) {
+                modelSelections('upload-aircraft', null);
+                refreshUploadOptions();
+            }
+        } else {
+            modelSelections('filter-aircraft', 'All aircraft');
+            refreshLiveries('filter-aircraft', 'filter-livery', 'All liveries');
+            if (photoId) await showPhoto();
+            else await loadGallery(true);
+        }
         if (new URLSearchParams(location.search).has('signin')) message('Roblox sign-in could not be completed.');
     } catch (error) {
         message(error.message);

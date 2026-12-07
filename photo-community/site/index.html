@@ -12,7 +12,7 @@
     <h1>LegacyFlight Photo Library</h1>
     <nav aria-label="Photo library">
       <a href="/">Browse photos</a>
-      <a href="#upload" id="upload-link" hidden>Upload a photo</a>
+      <a href="/upload/" id="upload-link">Upload a photo</a>
       <a href="https://sfsperseverance.github.io/lftracker/">Flight tracker</a>
       <a href="https://sfsperseverance.github.io/lftracker/photos/privacy.html">Privacy policy</a>
       <a href="https://sfsperseverance.github.io/lftracker/photos/terms.html">Terms of service</a>
@@ -41,22 +41,6 @@
       <form id="comment-form" hidden>
         <label>Comment <textarea name="body" required maxlength="500"></textarea></label>
         <button>Post comment</button>
-      </form>
-    </section>
-    <section id="upload" hidden>
-      <h2>Upload a photo</h2>
-      <form id="upload-form">
-        <label>Aircraft <select name="aircraft" id="upload-aircraft" required></select></label>
-        <label>Livery <select name="livery" id="upload-livery" required></select></label>
-        <fieldset id="configuration" hidden>
-          <legend>Aircraft configuration</legend>
-          <div id="configuration-fields"></div>
-        </fieldset>
-        <label>Photo (JPEG, PNG or WebP, up to 6 MB)
-          <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required>
-        </label>
-        <label>Caption <textarea name="caption" maxlength="300"></textarea></label>
-        <button>Publish photo</button>
       </form>
     </section>
   </main>

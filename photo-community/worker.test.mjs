@@ -59,14 +59,14 @@ test('live catalog validates livery requirements and add-ons', () => {
 test('Roblox sign-in, session auth, uploads, ranked photos, votes, and comments', async t => {
     const env = fakeBindings();
     const call = (path, init) => worker.fetch(new Request(origin + path, init), env);
-    const login = await call('/auth/login');
+    const login = await call('/auth/login?next=upload');
     assert.equal(login.status, 303);
     const authorize = new URL(login.headers.get('Location'));
     const state = authorize.searchParams.get('state');
     assert.equal(authorize.searchParams.get('code_challenge_method'), 'S256');
     const oauthCookie = login.headers.get('Set-Cookie').split(';')[0];
     const callback = await call('/auth/callback?state=bad&code=test', { headers: { Cookie: oauthCookie } });
-    assert.equal(callback.headers.get('Location'), '/?signin=failed');
+    assert.equal(callback.headers.get('Location'), '/upload/?signin=failed');
 
     t.mock.method(globalThis, 'fetch', async (url, init) => {
         if (url.endsWith('/token')) {
@@ -78,6 +78,7 @@ test('Roblox sign-in, session auth, uploads, ranked photos, votes, and comments'
         return Response.json({ sub: '12345', preferred_username: 'pilot', name: 'Test Pilot' });
     });
     const good = await call('/auth/callback?state=' + state + '&code=test', { headers: { Cookie: oauthCookie } });
+    assert.equal(good.headers.get('Location'), '/upload/');
     const session = good.headers.getSetCookie().find(value => value.startsWith('__Host-lf-session=')).split(';')[0];
     const headers = { Cookie: session, Origin: origin };
     assert.equal((await (await call('/api/me', { headers })).json()).user.username, 'pilot');
