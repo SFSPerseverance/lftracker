@@ -16,7 +16,7 @@ Total output lines: 185
   <link rel="apple-touch-icon" sizes="180x180" href="/lftracker/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="LFTracker" />
   <link rel="manifest" href="/lftracker/site.webmanifest" />
-  <link rel="stylesheet" href="web/appearance.css?v=3" />
+  <link rel="stylesheet" href="web/appearance.css?v=4" />
 </head>
 
 <body data-appearance="terrain">
@@ -41,6 +41,21 @@ Total output lines: 185
       <summary>Flight directory</summary>
       <div class="directory-content">
         <h2 id="aircraft-directory-heading">Aircraft</h2>
+        <details class="aircraft-filters">
+          <summary>Filters</summary>
+          <form id="aircraft-filters">
+            <label>Server ID <select id="filter-server"><option value="">All servers</option></select></label>
+            <label>Aircraft type <select id="filter-type"><option value="">All types</option></select></label>
+            <label>Airline <select id="filter-airline"><option value="">All airlines</option></select></label>
+            <fieldset>
+              <legend>Altitude (ft)</legend>
+              <label>Min <input id="filter-altitude-min" type="number" step="any" placeholder="Any"></label>
+              <label>Max <input id="filter-altitude-max" type="number" step="any" placeholder="Any"></label>
+            </fieldset>
+            <p id="filter-altitude-error" role="status" hidden>Minimum altitude must be at or below maximum altitude.</p>
+            <button type="reset">Clear filters</button>
+          </form>
+        </details>
         <p id="directory-empty">No aircraft to display.</p>
         <ul id="aircraft-directory" aria-labelledby="aircraft-directory-heading"></ul>
         <p id="photo-library-entry" hidden><a href="photos/">Photo library</a></p>
@@ -184,7 +199,7 @@ Total output lines: 185
   <script src="web/game-data.js"></script>
   <script src="web/airport-panel.js"></script>
   <script src="web/atc-display.js"></script>
-  <script src="web/script.js"></script>
+  <script src="web/script.js?v=4"></script>
   <script src="photo-community/site/dither.js?v=4"></script>
   <script src="web/photo-community-config.js"></script>
   <script src="web/aircraftpanel.js?v=2"></script>
