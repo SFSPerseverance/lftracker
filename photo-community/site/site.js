@@ -76,6 +76,7 @@ function imageNode(photo) {
     image.src = photo.url;
     image.alt = photoHeading(photo);
     image.loading = 'lazy';
+    image.addEventListener('load', () => applyPhotoDither(image, photoId ? 1200 : 480), { once: true });
     return image;
 }
 

@@ -16,3 +16,6 @@ database_name = "lftracker-photos"
 [[r2_buckets]]
 binding = "IMAGES"
 bucket_name = "lftracker-photo-library"
+
+[triggers]
+crons = ["* * * * *"]

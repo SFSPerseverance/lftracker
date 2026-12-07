@@ -3,10 +3,13 @@ import { readFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import worker from './worker.mjs';
+import { appendFlightReports, readFlightHistory } from './flight-history.mjs';
 import { catalog, validateConfiguration } from './catalog.mjs';
 
 const origin = 'https://photos.example.test';
-const sql = await readFile(new URL('./migrations/0001_photos.sql', import.meta.url), 'utf8');
+const sql = (await Promise.all(['0001_photos.sql', '0002_flight_history.sql'].map(file =>
+    readFile(new URL('./migrations/' + file, import.meta.url), 'utf8')
+))).join('\n');
 
 function fakeBindings() {
     const sqlite = new DatabaseSync(':memory:');
@@ -119,4 +122,21 @@ test('Roblox sign-in, session auth, uploads, ranked photos, votes, and comments'
     assert.equal((await write(photo + '/vote', { active: false })).score, 0);
     await write('/api/logout', {});
     assert.equal((await (await call('/api/me', { headers })).json()).user, null);
+});
+
+test('flight history deduplicates points and separates aircraft and servers', async () => {
+    const { DB } = fakeBindings();
+    const tracks = Object.create(null);
+    appendFlightReports(tracks, [
+        { id: 'TEST', serverId: 'server-a', latitude: 0.111111, longitude: 2, altitude: 555.3, timestamp: 100 },
+        { id: 'TEST', serverId: 'server-a', latitude: 0.111111, longitude: 2, altitude: 555.3, timestamp: 100 },
+        { id: 'TEST', serverId: 'server-b', latitude: -8, longitude: 2, altitude: 1000, timestamp: 101 },
+        { id: 'TEST', serverId: 'server-a', latitude: 0.2, longitude: 3, altitude: null, timestamp: 102 },
+        { id: 'OTHER', serverId: 'server-a', latitude: 30, longitude: 5, timestamp: 102 },
+    ], 102);
+    await DB.prepare('INSERT INTO flight_history VALUES (?,?)').bind(100000, JSON.stringify(tracks)).run();
+    await DB.prepare('INSERT INTO flight_history VALUES (?,?)').bind(110000, JSON.stringify(tracks)).run();
+    assert.deepEqual(await readFlightHistory(DB, 'TEST', 'server-a', 120000), [[100, 0.11111, 2, 555], [102, 0.2, 3, null]]);
+    assert.deepEqual(await readFlightHistory(DB, 'TEST', 'server-b', 120000), [[101, -8, 2, 1000]]);
+    assert.deepEqual(await readFlightHistory(DB, 'TEST', 'server-a', 120000 + 86400000), []);
 });
