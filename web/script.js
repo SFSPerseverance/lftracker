@@ -14,6 +14,14 @@ const airportLayer = document.getElementById('airport-layer');
 const airportDirectory = document.getElementById('airport-directory');
 const aircraftDirectory = document.getElementById('aircraft-directory');
 const directoryEmpty = document.getElementById('directory-empty');
+const aircraftFilterForm = document.getElementById('aircraft-filters');
+const serverFilter = document.getElementById('filter-server');
+const typeFilter = document.getElementById('filter-type');
+const airlineFilter = document.getElementById('filter-airline');
+const minAltitudeFilter = document.getElementById('filter-altitude-min');
+const maxAltitudeFilter = document.getElementById('filter-altitude-max');
+const altitudeError = document.getElementById('filter-altitude-error');
+const recordedServers = new Set();
 let directorySignature = '';
 const flightTrailLayer = document.getElementById('flight-trails');
 const MAX_TRAIL_SEGMENTS = 120;
@@ -347,11 +355,46 @@ function appendDirectoryItem(list, name, activate) {
     list.append(row);
 }
 
+function refreshFilterOptions(select, values, format = value => value) {
+    const selected = select.value;
+    if (selected) values.add(selected);
+    const sorted = [...values].sort((a, b) => format(a).localeCompare(format(b)) || a.localeCompare(b));
+    if (select.options.length === sorted.length + 1 &&
+        sorted.every((value, index) => select.options[index + 1].value === value)) return;
+    select.replaceChildren(select.options[0], ...sorted.map(value => new Option(format(value), value)));
+    select.value = selected;
+}
+
+function matchesAircraftFilters(entry) {
+    const { server, type, airline } = entry.filters;
+    if ((serverFilter.value && server !== serverFilter.value) ||
+        (typeFilter.value && type !== typeFilter.value) ||
+        (airlineFilter.value && airline !== airlineFilter.value)) return false;
+    const min = minAltitudeFilter.valueAsNumber;
+    const max = maxAltitudeFilter.valueAsNumber;
+    if (min > max) return false;
+    if (!Number.isFinite(min) && !Number.isFinite(max)) return true;
+    const altitude = entry.raw.altitude / 0.3048;
+    return Number.isFinite(entry.raw.altitude) && !(altitude < min || altitude > max);
+}
+
 function refreshAircraftDirectory() {
-    const entries = Array.from(aircraftMarkers, ([id, { raw }]) => ({
-        id,
-        name: raw.callsign || raw.icao || 'Unknown aircraft'
-    })).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+    const types = new Set();
+    const airlines = new Set();
+    const entries = [];
+    for (const [id, entry] of aircraftMarkers) {
+        const { type, airline } = entry.filters;
+        if (type) types.add(type);
+        if (airline) airlines.add(airline);
+        if (matchesAircraftFilters(entry)) {
+            entries.push({ id, name: entry.raw.callsign || entry.raw.icao || 'Unknown aircraft' });
+        }
+    }
+    refreshFilterOptions(serverFilter, recordedServers, value => value.slice(-6));
+    refreshFilterOptions(typeFilter, types);
+    refreshFilterOptions(airlineFilter, airlines);
+    entries.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+    directoryEmpty.textContent = aircraftMarkers.size ? 'No aircraft match these filters.' : 'No aircraft to display.';
     const signature = JSON.stringify(entries);
     if (signature === directorySignature) return;
     directorySignature = signature;
@@ -365,6 +408,16 @@ function refreshAircraftDirectory() {
         });
     }
 }
+
+function applyAircraftFilters() {
+    altitudeError.hidden = !(minAltitudeFilter.valueAsNumber > maxAltitudeFilter.valueAsNumber);
+    refreshAircraftVisibility();
+    refreshAircraftDirectory();
+}
+
+aircraftFilterForm.addEventListener('input', applyAircraftFilters);
+aircraftFilterForm.addEventListener('submit', event => event.preventDefault());
+aircraftFilterForm.addEventListener('reset', () => setTimeout(applyAircraftFilters, 0));
 
 // LFTrackerService encodes Roblox X/Z as synthetic longitude/latitude.
 function getAircraftWorldPosition(aircraft) {
@@ -386,10 +439,19 @@ function getAircraftServerId(aircraft) {
     return String(aircraft?.serverId ?? '').trim();
 }
 
+function getAircraftFilterAirline(aircraft, model) {
+    const callsign = String(aircraft.callsign || '').split('-')[0].trim().toUpperCase();
+    const fallback = typeof callsignToAirline === 'undefined' ? '' : callsignToAirline[callsign];
+    const reported = String(aircraft.airline || '').trim();
+    return getGameOperator(aircraft, model) || fallback || (/^no data$/i.test(reported) ? '' : reported);
+}
+
 function updateAircraftVisibility(entry) {
+    const visible = matchesAircraftFilters(entry);
     const selected = String(window.selectedAircraft?.id) === String(entry.raw.id);
+    entry.g.setAttribute('display', visible ? 'inline' : 'none');
     entry.g.classList.toggle('is-selected', selected);
-    entry.trail.setAttribute('display', selected ? 'inline' : 'none');
+    entry.trail.setAttribute('display', visible && selected ? 'inline' : 'none');
 }
 
 function refreshAircraftVisibility() {
@@ -736,9 +798,16 @@ function upsertSVGPlane(aircraft) {
         }).catch(console.warn);
     }
 
+    const model = getGameAircraft(aircraft);
+    const server = getAircraftServerId(aircraft);
+    if (server) recordedServers.add(server);
+    entry.filters = {
+        server,
+        type: model?.name || aircraft.aircraft_type || aircraft.icao || '',
+        airline: getAircraftFilterAirline(aircraft, model)
+    };
     if (String(window.selectedAircraft?.id) === id) window.refreshFlightTelemetry?.(aircraft);
     updateAircraftVisibility(entry);
-    const model = getGameAircraft(aircraft);
     entry.label.textContent = aircraft.callsign || '';
     entry.atcBlock.update(aircraft, model?.icao);
     entry.title.textContent = [aircraft.callsign, model?.name || aircraft.icao].filter(Boolean).join(' · ');
