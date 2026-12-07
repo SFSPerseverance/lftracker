@@ -12,3 +12,7 @@ The Worker serves the gallery and uploader, Roblox account registration, votes, 
 6. Open the live Roblox place's `ServerScriptService.Scripts.LFTrackerService` and ensure its `airline` telemetry field carries `tostring(v:GetAttribute("Livery") or "Generic")`. This preserves compatibility with the current flight API. Older game servers can be matched by callsign only when their catalog match is unique.
 
 Run `node --test worker.test.mjs` with Node.js 24 to test the Worker against SQLite and simulated R2 and Roblox responses. Real Roblox authorization and Cloudflare permissions need a live deployment check.
+
+## Flight trails
+
+The scheduled Worker listens to the live flight feed independently of browser tabs. It stores position, altitude, aircraft ID and server ID for 24 hours in D1. The tracker loads recorded points for the selected aircraft and combines them with its current live trail. Apply the D1 migrations before deploying the Worker, and check the scheduled Worker when bringing up a new environment. The recorder can only retain telemetry observed after it goes live.

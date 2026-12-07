@@ -232,7 +232,7 @@ async function getAircraftImage(icao, livery) {
 
 const formatFlightNumber = (value, fractionDigits = 0) =>
   typeof value === 'number' && Number.isFinite(value)
-    ? value.toLocaleString(undefined, { maximumFractionDigits: fractionDigits })
+    ? value.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: fractionDigits })
     : '';
 
 function formatFlightPosition(aircraft) {
@@ -318,6 +318,7 @@ function showAircraftPhotos(photos, aircraft, imageContainer, gallery, alt) {
     const image = document.createElement('img');
     image.alt = alt;
     image.src = selected.url;
+    image.addEventListener('load', () => applyPhotoDither(image, 640), { once: true });
     image.onerror = () => {
       if (window.selectedAircraft === aircraft && image.parentElement === imageContainer) {
         imageContainer.textContent = 'Image failed to load';
@@ -355,6 +356,7 @@ window.showAircraftDetails = async function (aircraft) {
   history.pushState({ aircraft: aircraft.id }, '', url.toString());
   window.selectedAircraft = aircraft;
   refreshAircraftVisibility();
+  showSavedFlightTrail(aircraft);
   aircraftMarkers.get(aircraft.id)?.icon.setAttribute('fill', 'rgb(230, 77, 46)');
 
   const panel = createAircraftPanel();
@@ -410,6 +412,7 @@ window.closeAircraftPanel = function () {
     history.pushState({}, '', url.toString());
   }
   window.selectedAircraft = null;
+  showSavedFlightTrail(null);
   refreshAircraftVisibility();
 };
 

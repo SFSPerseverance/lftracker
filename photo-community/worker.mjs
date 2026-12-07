@@ -1,4 +1,5 @@
 import { catalog, validateConfiguration } from './catalog.mjs';
+import { collectFlightHistory, readFlightHistory } from './flight-history.mjs';
 
 const roblox = 'https://apis.roblox.com/oauth/v1';
 const maxImageBytes = 6 * 1024 * 1024;
@@ -191,6 +192,9 @@ async function createPhoto(request, env, user) {
 }
 
 export default {
+    async scheduled(_event, env) {
+        await collectFlightHistory(env.DB);
+    },
     async fetch(request, env) {
         try {
             const url = new URL(request.url);
@@ -204,10 +208,16 @@ export default {
                 if (!object) throw new RequestError(404, 'Photo not found.');
                 const headers = new Headers({ 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" });
                 object.writeHttpMetadata(headers);
+                if (env.TRACKER_ORIGIN) headers.set('Access-Control-Allow-Origin', env.TRACKER_ORIGIN);
                 return new Response(object.body, { headers });
             }
             if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
 
+            if (request.method === 'GET' && pathname === '/api/flight-history') {
+                const points = await readFlightHistory(env.DB, url.searchParams.get('aircraft'), url.searchParams.get('server'));
+                const headers = env.TRACKER_ORIGIN ? { 'Access-Control-Allow-Origin': env.TRACKER_ORIGIN } : {};
+                return points ? json({ points }, 200, headers) : json({ error: 'Invalid aircraft or server.' }, 400, headers);
+            }
             if (request.method === 'GET' && pathname === '/api/catalog') return json({ catalog });
             if (request.method === 'GET' && pathname === '/api/photos') return await listPhotos(env.DB, url, env.TRACKER_ORIGIN);
             if (!['GET', 'POST'].includes(request.method)) throw new RequestError(405, 'Method not allowed.');

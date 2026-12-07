@@ -19,6 +19,9 @@ const flightTrailLayer = document.getElementById('flight-trails');
 const MAX_TRAIL_SEGMENTS = 120;
 let origVB = null;     // {x,y,w,h} original viewBox
 let curVB = null;      // current viewBox being displayed
+const AIRCRAFT_REMOVAL_GRACE_MS = 60000;
+const pendingAircraftRemovals = new Map();
+let mapBaseUnitsPerPixel;
 const MIN_SCALE = 1;   // cannot zoom out below default (scale = 1)
 const MAX_SCALE = 20;  // upper zoom cap (times)
 let currentScale = 1;  // how many times zoomed in relative to original (1 = default)
@@ -106,10 +109,11 @@ function clampMapAxis(value, origin, mapSize, viewSize) {
     return center - viewSize / 2;
 }
 
+const terrainPatterns = document.querySelectorAll('.terrain-dither');
 const oceanCanvas = document.getElementById('ocean-dither');
 const oceanContext = oceanCanvas.getContext('2d', { alpha: false });
 const oceanFallback = document.getElementById('map-ocean');
-const oceanPalette = new Uint32Array(Uint8Array.of(50, 62, 100, 255, 53, 67, 100, 255, 56, 71, 100, 255, 58, 76, 100, 255, 61, 80, 100, 255, 59, 82, 100, 255, 56, 84, 100, 255, 54, 86, 100, 255, 51, 88, 100, 255).buffer);
+const oceanPalette = new Uint32Array(Uint8Array.of(50, 62, 100, 255, 61, 80, 100, 255, 51, 88, 100, 255).buffer);
 // Bayer thresholds distribute the second shade evenly through each 8×8 tile.
 const oceanDither = [
     0, 48, 12, 60, 3, 51, 15, 63,
@@ -171,6 +175,7 @@ function setViewport(x, y, w, h) {
     svgEl.setAttribute('viewBox', `${curVB.x} ${curVB.y} ${w} ${h}`);
     if (oceanContext && !oceanFrame) oceanFrame = requestAnimationFrame(drawDitheredOcean);
     const markerScale = w / svgEl.clientWidth;
+    for (const pattern of terrainPatterns) pattern.setAttribute('patternTransform', `scale(${markerScale})`);
     for (const marker of airportLayer.children) {
         marker.setAttribute('transform', `translate(${marker.dataset.x}, ${marker.dataset.y}) scale(${markerScale})`);
     }
@@ -179,7 +184,8 @@ function setViewport(x, y, w, h) {
 function viewportSize(scale) {
     const { clientWidth: width, clientHeight: height } = svgEl;
     if (!width || !height) return null;
-    const unitsPerPixel = Math.max(origVB.w / width, origVB.h / height) / scale;
+    mapBaseUnitsPerPixel ??= Math.max(origVB.w / width, origVB.h / height);
+    const unitsPerPixel = mapBaseUnitsPerPixel / scale;
     return { w: width * unitsPerPixel, h: height * unitsPerPixel };
 }
 
@@ -209,6 +215,7 @@ function enableMapButtons() {
     document.getElementById('map-zoom-in').addEventListener('click', () => zoom(1.25));
     document.getElementById('map-reset').addEventListener('click', () => {
         currentScale = MIN_SCALE;
+        mapBaseUnitsPerPixel = undefined;
         const size = viewportSize(currentScale);
         if (!size) return;
         setViewport(origVB.x + (origVB.w - size.w) / 2, origVB.y + (origVB.h - size.h) / 2, size.w, size.h);
@@ -513,6 +520,73 @@ function updateTrailEndpoint(entry) {
     entry.liveTrail.setAttribute('y2', entry.state.z);
 }
 
+let flightHistoryTimer;
+let flightHistoryVersion = 0;
+
+function showSavedFlightTrail(aircraft) {
+    clearInterval(flightHistoryTimer);
+    const version = ++flightHistoryVersion;
+    if (!aircraft || !PHOTO_COMMUNITY_ORIGIN || !aircraft.serverId) return;
+
+    const refresh = async () => {
+        const endpoint = new URL('/api/flight-history', PHOTO_COMMUNITY_ORIGIN);
+        endpoint.search = new URLSearchParams({ aircraft: aircraft.id, server: aircraft.serverId });
+        try {
+            const response = await fetch(endpoint, { signal: AbortSignal.timeout(8000) });
+            if (!response.ok) return;
+            const { points } = await response.json();
+            if (version !== flightHistoryVersion || !Array.isArray(points)) return;
+            const entry = aircraftMarkers.get(String(aircraft.id));
+            if (entry) renderSavedFlightTrail(entry, points);
+        } catch {
+            // Continue drawing the live trail if stored history is unavailable.
+        }
+    };
+    refresh();
+    flightHistoryTimer = setInterval(refresh, 45000);
+}
+
+function renderSavedFlightTrail(entry, reports) {
+    const firstLive = entry.history.nextElementSibling;
+    const startTime = Number(firstLive?.dataset.startTime ?? entry.target.timestamp);
+    const paths = new Map();
+    let previous;
+
+    const add = (point) => {
+        if (previous && point.time > previous.time && point.time - previous.time <= 30 &&
+            Math.hypot(previous.x - point.x, previous.z - point.z) >= 0.01) {
+            const band = trailBand(point.altitude);
+            const commands = paths.get(band) || [];
+            commands.push(`M${previous.x.toFixed(2)},${previous.z.toFixed(2)}L${point.x.toFixed(2)},${point.z.toFixed(2)}`);
+            paths.set(band, commands);
+        }
+        previous = point;
+    };
+
+    for (const [time, latitude, longitude, altitude] of reports) {
+        if (!Number.isFinite(time) || time >= startTime) continue;
+        const world = getAircraftWorldPosition({ latitude, longitude });
+        if (!world) continue;
+        const point = gameWorldToSvg(world.x, world.z);
+        add({ time, altitude, x: point.sx, z: point.sy });
+    }
+
+    if (Number.isFinite(startTime) && firstLive) {
+        add({
+            time: startTime, altitude: entry.target.altitude,
+            x: Number(firstLive.getAttribute('x1')), z: Number(firstLive.getAttribute('y1'))
+        });
+    }
+
+    const tracks = [...paths].map(([band, commands]) => {
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('class', 'flight-trail-' + band);
+        path.setAttribute('d', commands.join(' '));
+        return path;
+    });
+    entry.history.replaceChildren(...tracks);
+}
+
 function recordFlightSegment(entry, target) {
     if (Math.hypot(target.x - entry.target.x, target.z - entry.target.z) < 0.01) return;
 
@@ -522,8 +596,9 @@ function recordFlightSegment(entry, target) {
     line.setAttribute('y1', entry.target.z);
     line.setAttribute('x2', target.x);
     line.setAttribute('y2', target.z);
+    line.dataset.startTime = entry.target.timestamp;
     entry.trail.insertBefore(line, entry.liveTrail);
-    if (entry.trail.childElementCount > MAX_TRAIL_SEGMENTS + 1) entry.trail.firstElementChild.remove();
+    if (entry.trail.childElementCount > MAX_TRAIL_SEGMENTS + 2) entry.history.nextElementSibling.remove();
 }
 
 function startFlightSegment(entry, target, now) {
@@ -630,6 +705,8 @@ function upsertSVGPlane(aircraft) {
 
         const atcBlock = createAtcBlock(id, g);
         const trail = document.createElementNS(svgNS, 'g');
+        const history = document.createElementNS(svgNS, 'g');
+        trail.append(history);
         const liveTrail = document.createElementNS(svgNS, 'line');
         liveTrail.setAttribute('class', 'flight-trail-' + trailBand(target.altitude));
         trail.append(liveTrail);
@@ -637,7 +714,7 @@ function upsertSVGPlane(aircraft) {
         svgEl.append(g);
 
         entry = {
-            g, iconGroup, icon, label, title, trail, liveTrail, atcBlock,
+            g, iconGroup, icon, label, title, trail, history, liveTrail, atcBlock,
             state: { ...target },
             target,
             startedAt: now,
@@ -794,18 +871,19 @@ function handleWSMessage(msg) {
                 const stored = addOrUpdateAircraftInStore(aircraft);
                 if (!stored) continue;
                 snapshotIds?.add(stored.id);
+                cancelAircraftRemoval(stored.id);
                 upsertSVGPlane(stored);
             }
             if (snapshotIds) {
                 for (const id of window.aircraftMap.keys()) {
-                    if (!snapshotIds.has(id)) removeAircraftSVG(id);
+                    if (!snapshotIds.has(id)) queueAircraftRemoval(id);
                 }
             }
             refreshAircraftDirectory();
             break;
         }
         case 'aircraft_removed':
-            if (msg.id) removeAircraftSVG(msg.id);
+            if (msg.id) queueAircraftRemoval(msg.id);
             refreshAircraftDirectory();
             break;
         case 'server_shutdown':
@@ -814,6 +892,21 @@ function handleWSMessage(msg) {
         default:
             console.log('Unknown WS msg type', msg.type);
     }
+}
+
+function cancelAircraftRemoval(id) {
+    clearTimeout(pendingAircraftRemovals.get(id));
+    pendingAircraftRemovals.delete(id);
+}
+
+function queueAircraftRemoval(id) {
+    const key = String(id);
+    if (pendingAircraftRemovals.has(key) || !window.aircraftMap.has(key)) return;
+    pendingAircraftRemovals.set(key, setTimeout(() => {
+        pendingAircraftRemovals.delete(key);
+        removeAircraftSVG(key);
+        refreshAircraftDirectory();
+    }, AIRCRAFT_REMOVAL_GRACE_MS));
 }
 
 function removeAircraftSVG(id) {
