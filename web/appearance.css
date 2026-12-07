@@ -621,7 +621,6 @@ body[data-appearance="atc"] {
 
 #aircraft-image-container img {
     image-rendering: pixelated;
-    filter: url(#indexed-photo);
 }
 
 #ocean-dither {
