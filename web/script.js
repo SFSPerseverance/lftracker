@@ -606,7 +606,7 @@ function showSavedFlightTrail(aircraft) {
         }
     };
     refresh();
-    flightHistoryTimer = setInterval(refresh, 45000);
+    flightHistoryTimer = setInterval(refresh, 15000);
 }
 
 function renderSavedFlightTrail(entry, reports) {

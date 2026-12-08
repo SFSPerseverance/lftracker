@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { appendFlightReports } from '../photo-community/flight-history.mjs';
 
 const activeMs = 30_000;
 const checkpointMs = 7_000;
@@ -72,9 +73,11 @@ export class AircraftFeed extends DurableObject {
         super(ctx, env);
         this.sql = ctx.storage.sql;
         this.sql.exec('CREATE TABLE IF NOT EXISTS checkpoint (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)');
+        this.sql.exec('CREATE TABLE IF NOT EXISTS history_queue (captured_at INTEGER PRIMARY KEY, payload TEXT NOT NULL)');
         const saved = this.sql.exec('SELECT payload FROM checkpoint WHERE id = 1').toArray()[0];
         this.aircraft = new Map(JSON.parse(saved?.payload || '[]').map(aircraft => [aircraft.id, aircraft]));
         this.alarmAt = null;
+        this.historyTracks = Object.create(null);
     }
 
     activeAircraft() {
@@ -105,19 +108,27 @@ export class AircraftFeed extends DurableObject {
             this.aircraft.set(aircraft.id, aircraft);
         }
         if (reports.length) {
+            appendFlightReports(this.historyTracks, reports, timestamp);
             this.broadcast({ type: 'aircraft_update', aircraft: reports });
-            const checkpointAt = Date.now() + checkpointMs;
-            if (this.alarmAt === null || checkpointAt < this.alarmAt) {
-                this.alarmAt = checkpointAt;
-                await this.ctx.storage.setAlarm(checkpointAt);
-            }
+            await this.scheduleAlarm(Date.now() + checkpointMs);
         }
         return { ok: true, success: true, updated: reports.length, total: this.activeAircraft().length, connectedClients: this.ctx.getWebSockets().length };
     }
 
+    async scheduleAlarm(at) {
+        if (this.alarmAt !== null && this.alarmAt <= at) return;
+        this.alarmAt = at;
+        try { await this.ctx.storage.setAlarm(at); }
+        catch (error) {
+            if (this.alarmAt === at) this.alarmAt = null;
+            throw error;
+        }
+    }
+
     async alarm() {
         this.alarmAt = null;
-        const cutoff = (Date.now() - activeMs) / 1000;
+        const now = Date.now();
+        const cutoff = (now - activeMs) / 1000;
         for (const [id, aircraft] of this.aircraft) {
             if (aircraft.timestamp <= cutoff) {
                 this.aircraft.delete(id);
@@ -125,10 +136,25 @@ export class AircraftFeed extends DurableObject {
             }
         }
         this.sql.exec('INSERT OR REPLACE INTO checkpoint VALUES (1, ?)', JSON.stringify([...this.aircraft.values()]));
+        if (Object.keys(this.historyTracks).length) {
+            this.sql.exec('INSERT INTO history_queue VALUES (?, ?)', now, JSON.stringify(this.historyTracks));
+            this.historyTracks = Object.create(null);
+        }
+        const queued = this.sql.exec('SELECT captured_at, payload FROM history_queue ORDER BY captured_at LIMIT 20').toArray();
+        if (queued.length) {
+            try {
+                await this.env.FLIGHT_HISTORY.batch(queued.map(({ captured_at, payload }) =>
+                    this.env.FLIGHT_HISTORY.prepare('INSERT OR IGNORE INTO flight_history VALUES (?, ?)').bind(captured_at, payload)));
+                this.sql.exec('DELETE FROM history_queue WHERE captured_at <= ?', queued.at(-1).captured_at);
+            } catch (error) {
+                console.error('Flight history write failed; retaining queued reports', error);
+                await this.scheduleAlarm(Date.now() + checkpointMs);
+            }
+        }
+        if (queued.length === 20) await this.scheduleAlarm(Date.now() + checkpointMs);
         if (this.aircraft.size) {
             const oldest = Math.min(...[...this.aircraft.values()].map(aircraft => aircraft.timestamp * 1000));
-            this.alarmAt = Math.ceil(oldest + activeMs);
-            await this.ctx.storage.setAlarm(this.alarmAt);
+            await this.scheduleAlarm(Math.max(Date.now() + 1, Math.ceil(oldest + activeMs)));
         }
     }
 
