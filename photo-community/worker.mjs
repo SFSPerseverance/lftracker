@@ -1,4 +1,5 @@
 import { catalog, validateConfiguration } from './catalog.mjs';
+import { liveryFilterLabels } from './site/livery-labels.mjs';
 import { collectFlightHistory, readFlightHistory } from './flight-history.mjs';
 
 const roblox = 'https://apis.roblox.com/oauth/v1';
@@ -168,10 +169,20 @@ function photoOutput(row) {
 }
 
 const selectPhoto = 'SELECT p.id,p.aircraft,p.livery,p.configuration,p.caption,p.created,p.score,u.username FROM photos p JOIN users u ON p.user_id=u.id';
+const liveryGroups = new Map();
+for (const model of catalog) {
+    for (const livery of model.liveries) {
+        for (const label of new Set(liveryFilterLabels(livery).map(name => name.toLowerCase()))) {
+            if (!liveryGroups.has(label)) liveryGroups.set(label, []);
+            liveryGroups.get(label).push([model.key, livery.name]);
+        }
+    }
+}
 
 async function listPhotos(db, url, headers, ownerId) {
     const aircraft = url.searchParams.get('aircraft');
     const livery = url.searchParams.get('livery');
+    const liveryGroup = !ownerId && url.searchParams.get('liveryGroup')?.toLowerCase();
     const top = !ownerId && url.searchParams.get('top') === '1';
     if (top && (!aircraft || !livery)) throw new RequestError(400, 'Aircraft and livery are required.');
     const page = Math.min(1000, Math.max(0, Number.parseInt(url.searchParams.get('page'), 10) || 0));
@@ -179,6 +190,12 @@ async function listPhotos(db, url, headers, ownerId) {
     if (ownerId) { clauses.push('p.user_id = ?'); values.push(ownerId); }
     if (aircraft) { clauses.push('p.aircraft = ?'); values.push(aircraft); }
     if (livery) { clauses.push('p.livery = ?'); values.push(livery); }
+    if (liveryGroup && !top) {
+        const variants = liveryGroups.get(liveryGroup) || [];
+        if (!variants.length) return json({ photos: [], more: false }, 200, headers);
+        clauses.push("(p.aircraft, p.livery) IN (SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?))");
+        values.push(JSON.stringify(variants));
+    }
     const where = clauses.length ? ' WHERE ' + clauses.join(' AND ') : '';
     const order = top ? 'p.score DESC, p.created DESC, p.id' : 'p.created DESC, p.id';
     const limit = top ? 5 : 24;

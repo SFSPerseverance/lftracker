@@ -1,3 +1,5 @@
+import { liveryLabel, liveryFilterLabels } from './livery-labels.mjs';
+
 const $ = id => document.getElementById(id);
 const status = $('status');
 const message = text => { status.textContent = text; };
@@ -33,39 +35,22 @@ function modelSelections(id, blank) {
     optionList($(id), catalog.map(model => [model.key, model.name]), blank);
 }
 
-const liveryLabels = {
-    AirFlorida: 'Air Florida', 'AOSTA (personal livery)': 'Aosta', PHILIPPINES: 'Philippine Airlines',
-    LOT: 'LOT Polish Airlines', 'LOT Polish AIrlines': 'LOT Polish Airlines', 'LOT GOLD': 'LOT Polish Airlines · Gold',
-    MALEV: 'Malév', '1MALÉV': 'Malév', MALAYSIAN: 'Malaysia Airlines', Malaysian: 'Malaysia Airlines',
-    'America Trans Air RB (new)': 'American Trans Air', ATA: 'American Trans Air',
-    'CANADA 3000': 'Canada 3000', Breeze: 'Breeze Airways', spirit: 'Spirit Airlines',
-    UAE: 'United Arab Emirates Air Force', AlgerianAirForce: 'Algerian Air Force',
-    'Soviet Air': 'Soviet Air Force', 'Soviet Air 2': 'Soviet Air Force',
-    StargazerNG: 'N140SC', StargazerOrbital: 'N140SC', N119MAlt: 'N119M',
-    Generic: 'Unmarked', FACTORY: 'Unmarked', BoeingPrototype: 'Boeing',
-    Linjeflyg: 'Linjeflyg', Aviogenex: 'Aviogenex', TAROM: 'TAROM', NASA: 'NASA',
-    'Air Aruba': 'Air Aruba', 'Feather Air': 'Feather Air',
-    'Hungarian Air Force': 'Hungarian Air Force', 'Polish Air Force': 'Polish Air Force'
-};
-
-function liveryLabel(livery) {
-    const name = livery?.name || '';
-    const color = name.match(/dark\s*blue|dark\s*green|dark\s*orange|light\s*blue|light\s*green|light\s*yellow|pale\s*orange|yellow\s*green(?:ish)?|emerald|gold|gr[ae]y|green|orange|blue|red|yellow|white|black/i)?.[0];
-    const shade = color && color.replace(/(dark|light|pale|yellow)\s*(?=blue|green|orange|yellow)/i, '$1 ').toLowerCase();
-    const colorName = shade && shade[0].toUpperCase() + shade.slice(1);
-    if (livery?.operator) return colorName && !livery.operator.toLowerCase().includes(shade)
-        ? livery.operator + ' · ' + colorName : livery.operator;
-    if (Object.hasOwn(liveryLabels, name)) return liveryLabels[name];
-    const registration = /^(?:N\d{1,5}[A-Z]{0,2}|[A-Z0-9]{1,3}-[A-Z0-9]{2,6})$/;
-    if (registration.test(livery?.callsign || '')) return livery.callsign;
-    if (registration.test(name)) return name;
-    return colorName || 'Unidentified operator';
-}
-
 function refreshLiveries(aircraftId, liveryId, blank) {
     const model = catalog.find(item => item.key === $(aircraftId).value);
     optionList($(liveryId), (model?.liveries || []).map(livery => [livery.name, liveryLabel(livery)]), blank);
     return model;
+}
+
+function refreshBrowseLiveries() {
+    const aircraft = $('filter-aircraft').value;
+    const models = aircraft ? catalog.filter(model => model.key === aircraft) : catalog;
+    const labels = new Map();
+    for (const model of models) {
+        for (const livery of model.liveries) {
+            for (const label of liveryFilterLabels(livery)) labels.set(label.toLowerCase(), label);
+        }
+    }
+    optionList($('filter-livery'), [...labels].sort((a, b) => a[1].localeCompare(b[1])), 'All liveries');
 }
 
 function refreshUploadOptions(preserve = false) {
@@ -120,7 +105,7 @@ async function loadGallery(reset = false) {
     const search = new URLSearchParams({ page });
     if (!ownAlbum) {
         search.set('aircraft', $('filter-aircraft').value);
-        search.set('livery', $('filter-livery').value);
+        search.set('liveryGroup', $('filter-livery').value);
     }
     const data = await api((ownAlbum ? '/me/photos?' : '/photos?') + search);
     if (version !== galleryVersion) return;
@@ -256,7 +241,7 @@ filters?.addEventListener('submit', event => {
     perform(filters.querySelector('button'), () => loadGallery(true));
 });
 $(ownAlbum ? 'album-more' : 'more')?.addEventListener('click', event => perform(event.currentTarget, () => loadGallery()));
-$('filter-aircraft')?.addEventListener('change', () => refreshLiveries('filter-aircraft', 'filter-livery', 'All liveries'));
+$('filter-aircraft')?.addEventListener('change', refreshBrowseLiveries);
 $('upload-aircraft')?.addEventListener('change', () => refreshUploadOptions());
 $('upload-livery')?.addEventListener('change', () => refreshUploadOptions(true));
 uploadForm?.addEventListener('submit', event => {
@@ -311,7 +296,7 @@ $('sign-out')?.addEventListener('click', event => perform(event.currentTarget, a
             if (user) await loadGallery(true);
         } else {
             modelSelections('filter-aircraft', 'All aircraft');
-            refreshLiveries('filter-aircraft', 'filter-livery', 'All liveries');
+            refreshBrowseLiveries();
             if (photoId) await showPhoto();
             else await loadGallery(true);
         }
