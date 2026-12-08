@@ -1,5 +1,5 @@
-const wsEndpoint = 'https://horizon-backend-4f8h.onrender.com/ws/aircraft';
-const snapshotEndpoint = 'https://horizon-backend-4f8h.onrender.com/api/aircraft';
+const wsEndpoint = 'https://lftracker-telemetry.sfsperseverance.workers.dev/ws/aircraft';
+const snapshotEndpoint = 'https://lftracker-telemetry.sfsperseverance.workers.dev/api/aircraft';
 const retentionMs = 24 * 60 * 60 * 1000;
 const validKey = value => /^[A-Za-z0-9._-]{1,128}$/.test(value);
 const round = value => Math.round(value * 100000) / 100000;

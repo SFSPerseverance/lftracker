@@ -39,8 +39,8 @@ const aircraftMarkers = new Map();     // id -> { g, iconEl, labelEl, state, tar
 let ws = null;
 let reconnectAttempts = 0;
 let reconnectTimeout = null;
-const RENDER_WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + 'horizon-backend-4f8h.onrender.com/ws/aircraft';
-const AIRCRAFT_SNAPSHOT_URL = 'https://horizon-backend-4f8h.onrender.com/api/aircraft';
+const AIRCRAFT_WS_URL = 'wss://lftracker-telemetry.sfsperseverance.workers.dev/ws/aircraft';
+const AIRCRAFT_SNAPSHOT_URL = 'https://lftracker-telemetry.sfsperseverance.workers.dev/api/aircraft';
 const iconRequests = new Map();
 let lastSocketReport = -Infinity;
 let socketReportVersion = 0;
@@ -884,7 +884,7 @@ function connectWS() {
         return;
     }
     try {
-        ws = new WebSocket(RENDER_WS_URL);
+        ws = new WebSocket(AIRCRAFT_WS_URL);
     } catch (err) {
         console.error('WS connect error', err);
         scheduleReconnect();
