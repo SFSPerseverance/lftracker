@@ -120,7 +120,7 @@ test('Roblox sign-in, session auth, uploads, ranked photos, votes, and comments'
     assert.equal((await write(photo + '/vote', { active: true })).score, 1);
     await write(photo + '/comments', { body: 'Great angle.' });
     assert.equal((await (await call(photo, { headers })).json()).comments[0].body, 'Great angle.');
-    const top = await call('/api/photos?top=1&aircraft=1-11&livery=Generic');
+    const top = await call('/api/photos?top=1&aircraft=1-11&livery=Generic', { headers: { Origin: env.TRACKER_ORIGIN } });
     assert.equal(top.headers.get('Access-Control-Allow-Origin'), env.TRACKER_ORIGIN);
     const rows = (await top.json()).photos;
     assert.equal(rows.length, 5);

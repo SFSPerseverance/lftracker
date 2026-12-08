@@ -1,5 +1,5 @@
 // Set to the deployed HTTPS Worker origin to enable the community gallery.
-const PHOTO_COMMUNITY_ORIGIN = 'https://lftracker-photos.sfsperseverance.workers.dev';
+const PHOTO_COMMUNITY_ORIGIN = 'https://photos.legacyflight.net';
 const PHOTO_COMMUNITY_UPLOADS_ENABLED = false;
 
 if (PHOTO_COMMUNITY_ORIGIN) {

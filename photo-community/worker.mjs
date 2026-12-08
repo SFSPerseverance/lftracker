@@ -2,6 +2,7 @@ import { catalog, validateConfiguration } from './catalog.mjs';
 import { collectFlightHistory, readFlightHistory } from './flight-history.mjs';
 
 const roblox = 'https://apis.roblox.com/oauth/v1';
+const brandedPhotoOrigin = 'https://photos.legacyflight.net';
 const ratingOwnerId = '2484047761';
 // Universe ID of the LegacyFlight Beta I start place, 17883602911.
 const legacyFlightUniverseId = 6128676256;
@@ -21,6 +22,13 @@ class RequestError extends Error {
 
 function json(data, status = 200, headers = {}) {
     return Response.json(data, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
+}
+
+function trackerCors(request, env) {
+    const origin = request.headers.get('Origin');
+    const allowed = [env.TRACKER_ORIGIN, 'https://tracker.legacyflight.net'].filter(Boolean);
+    if (origin && allowed.includes(origin)) return { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' };
+    return { Vary: 'Origin' };
 }
 
 async function getLegacyFlightVotes() {
@@ -72,7 +80,8 @@ async function robloxLogin(request, env, url) {
             ? 'https://sfsperseverance.github.io/lftracker/photos/auth/callback.html'
             : new URL('/auth/callback', photoOrigin).href);
     if (url.pathname === '/auth/login') {
-        const state = random(), verifier = random();
+        const state = (url.origin === brandedPhotoOrigin ? 'photos_' : 'worker_') + random();
+        const verifier = random();
         const next = url.searchParams.get('next');
         const destination = ['upload', 'album'].includes(next) ? next : 'gallery';
         const authorize = new URL(roblox + '/authorize');
@@ -160,7 +169,7 @@ function photoOutput(row) {
 
 const selectPhoto = 'SELECT p.id,p.aircraft,p.livery,p.configuration,p.caption,p.created,p.score,u.username FROM photos p JOIN users u ON p.user_id=u.id';
 
-async function listPhotos(db, url, trackerOrigin, ownerId) {
+async function listPhotos(db, url, headers, ownerId) {
     const aircraft = url.searchParams.get('aircraft');
     const livery = url.searchParams.get('livery');
     const top = !ownerId && url.searchParams.get('top') === '1';
@@ -175,7 +184,6 @@ async function listPhotos(db, url, trackerOrigin, ownerId) {
     const limit = top ? 5 : 24;
     const { results } = await db.prepare(selectPhoto + where + ' ORDER BY ' + order + ' LIMIT ? OFFSET ?')
         .bind(...values, limit + (top ? 0 : 1), top ? 0 : page * limit).all();
-    const headers = trackerOrigin ? { 'Access-Control-Allow-Origin': trackerOrigin } : {};
     return json({ photos: results.slice(0, limit).map(photoOutput), more: results.length > limit }, 200, headers);
 }
 
@@ -230,20 +238,19 @@ export default {
             if (request.method === 'GET' && image) {
                 const object = await env.IMAGES.get(image[1]);
                 if (!object) throw new RequestError(404, 'Photo not found.');
-                const headers = new Headers({ 'Cache-Control': 'public, max-age=0, must-revalidate', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" });
+                const headers = new Headers({ ...trackerCors(request, env), 'Cache-Control': 'public, max-age=0, must-revalidate', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" });
                 object.writeHttpMetadata(headers);
-                if (env.TRACKER_ORIGIN) headers.set('Access-Control-Allow-Origin', env.TRACKER_ORIGIN);
                 return new Response(object.body, { headers });
             }
             if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
 
             if (request.method === 'GET' && pathname === '/api/flight-history') {
                 const points = await readFlightHistory(env.DB, url.searchParams.get('aircraft'), url.searchParams.get('server'));
-                const headers = env.TRACKER_ORIGIN ? { 'Access-Control-Allow-Origin': env.TRACKER_ORIGIN } : {};
+                const headers = trackerCors(request, env);
                 return points ? json({ points }, 200, headers) : json({ error: 'Invalid aircraft or server.' }, 400, headers);
             }
             if (request.method === 'GET' && pathname === '/api/catalog') return json({ catalog });
-            if (request.method === 'GET' && pathname === '/api/photos') return await listPhotos(env.DB, url, env.TRACKER_ORIGIN);
+            if (request.method === 'GET' && pathname === '/api/photos') return await listPhotos(env.DB, url, trackerCors(request, env));
             if (!['GET', 'POST', 'DELETE'].includes(request.method)) throw new RequestError(405, 'Method not allowed.');
             if (request.method !== 'GET' && request.headers.get('Origin') !== url.origin) throw new RequestError(403, 'Invalid request origin.');
             const user = await currentUser(request, env.DB);
