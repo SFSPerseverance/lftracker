@@ -182,7 +182,8 @@ for (const model of catalog) {
 async function listPhotos(db, url, headers, ownerId) {
     const aircraft = url.searchParams.get('aircraft');
     const livery = url.searchParams.get('livery');
-    const liveryGroup = !ownerId && url.searchParams.get('liveryGroup')?.toLowerCase();
+    const groups = !ownerId ? url.searchParams.getAll('liveryGroup').filter(Boolean).slice(0, 4) : [];
+    const exclude = url.searchParams.get('exclude');
     const top = !ownerId && url.searchParams.get('top') === '1';
     if (top && (!aircraft || !livery)) throw new RequestError(400, 'Aircraft and livery are required.');
     const page = Math.min(1000, Math.max(0, Number.parseInt(url.searchParams.get('page'), 10) || 0));
@@ -190,15 +191,16 @@ async function listPhotos(db, url, headers, ownerId) {
     if (ownerId) { clauses.push('p.user_id = ?'); values.push(ownerId); }
     if (aircraft) { clauses.push('p.aircraft = ?'); values.push(aircraft); }
     if (livery) { clauses.push('p.livery = ?'); values.push(livery); }
-    if (liveryGroup && !top) {
-        const variants = liveryGroups.get(liveryGroup) || [];
+    if (exclude && !top) { clauses.push('p.id <> ?'); values.push(exclude); }
+    if (groups.length && !top) {
+        const variants = groups.flatMap(group => liveryGroups.get(group.toLowerCase()) || []);
         if (!variants.length) return json({ photos: [], more: false }, 200, headers);
         clauses.push("(p.aircraft, p.livery) IN (SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?))");
         values.push(JSON.stringify(variants));
     }
     const where = clauses.length ? ' WHERE ' + clauses.join(' AND ') : '';
     const order = top ? 'p.score DESC, p.created DESC, p.id' : 'p.created DESC, p.id';
-    const limit = top ? 5 : 24;
+    const limit = top ? 5 : exclude ? 12 : 24;
     const { results } = await db.prepare(selectPhoto + where + ' ORDER BY ' + order + ' LIMIT ? OFFSET ?')
         .bind(...values, limit + (top ? 0 : 1), top ? 0 : page * limit).all();
     return json({ photos: results.slice(0, limit).map(photoOutput), more: results.length > limit }, 200, headers);

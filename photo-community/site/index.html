@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LegacyFlight Photo Library</title>
-  <link rel="stylesheet" href="/site.css?v=10">
+  <link rel="stylesheet" href="/site.css?v=11">
   <script src="/dither.js?v=11" defer></script>
-  <script type="module" src="/site.js?v=9"></script>
+  <script type="module" src="/site.js?v=10"></script>
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
 </head>
 <body>
@@ -55,6 +55,16 @@
     <section id="photo-detail" hidden aria-labelledby="photo-title">
       <h2 id="photo-title"></h2>
       <div id="photo-content"></div>
+      <div id="related-photos" role="region" aria-label="Related photos">
+        <div class="feed-controls" role="group" aria-label="Photo feed">
+          <button type="button" data-feed="aircraft" aria-pressed="false">This aircraft</button>
+          <button type="button" data-feed="airline" aria-pressed="false">This airline</button>
+          <button type="button" data-feed="airframe" aria-pressed="false">This airframe</button>
+          <button type="button" data-feed="feed" aria-pressed="true">Feed</button>
+        </div>
+        <p id="related-status" role="status"></p>
+        <div id="related-gallery" class="gallery"></div>
+      </div>
       <h3>Comments</h3>
       <ol id="comments"></ol>
       <form id="comment-form" hidden>

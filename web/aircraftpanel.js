@@ -311,7 +311,18 @@ async function loadCommunityAircraftPhotos(aircraft, model) {
   }
 }
 
-function showAircraftPhotos(photos, aircraft, imageContainer, gallery, alt) {
+function aircraftUploadLink(aircraft, model) {
+  const url = new URL('/upload/', PHOTO_COMMUNITY_ORIGIN);
+  const livery = getGameLivery(aircraft, model);
+  if (model) url.searchParams.set('aircraft', model.key);
+  if (livery) url.searchParams.set('livery', livery);
+  const link = document.createElement('a');
+  link.href = url.href;
+  link.textContent = 'Upload a photo';
+  return link;
+}
+
+function showAircraftPhotos(photos, aircraft, imageContainer, gallery, alt, uploadLink) {
   const display = index => {
     const selected = photos[index];
     imageContainer.replaceChildren();
@@ -332,7 +343,7 @@ function showAircraftPhotos(photos, aircraft, imageContainer, gallery, alt) {
       if (selected.page) credit.href = selected.page;
       imageContainer.append(credit);
     }
-    [...gallery.children].forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    [...gallery.querySelectorAll('button')].forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
   };
 
   photos.forEach((photo, index) => {
@@ -344,6 +355,7 @@ function showAircraftPhotos(photos, aircraft, imageContainer, gallery, alt) {
     button.addEventListener('click', () => display(index));
     gallery.append(button);
   });
+  if (uploadLink) gallery.append(uploadLink);
   gallery.hidden = !gallery.childElementCount;
   display(0);
 }
@@ -387,11 +399,16 @@ window.showAircraftDetails = async function (aircraft) {
         if (legacy?.url) photos.push(legacy);
       }
       if (window.selectedAircraft !== aircraft) return;
+      const uploadLink = PHOTO_COMMUNITY_ORIGIN ? aircraftUploadLink(aircraft, model) : null;
       if (!photos.length) {
         imageContainer.textContent = 'No image available';
+        if (uploadLink) {
+          gallery.append(uploadLink);
+          gallery.hidden = false;
+        }
         return;
       }
-      showAircraftPhotos(photos, aircraft, imageContainer, gallery, icao + ' · ' + (getGameLivery(aircraft, model) || livery));
+      showAircraftPhotos(photos, aircraft, imageContainer, gallery, icao + ' · ' + (getGameLivery(aircraft, model) || livery), uploadLink);
     })()
   ]);
 };
