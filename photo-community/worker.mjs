@@ -2,6 +2,9 @@ import { catalog, validateConfiguration } from './catalog.mjs';
 import { collectFlightHistory, readFlightHistory } from './flight-history.mjs';
 
 const roblox = 'https://apis.roblox.com/oauth/v1';
+const ratingOwnerId = '2484047761';
+// Universe ID of the LegacyFlight Beta I start place, 17883602911.
+const legacyFlightUniverseId = 6128676256;
 const maxImageBytes = 6 * 1024 * 1024;
 const sessionAge = 7 * 86400;
 const now = () => Math.floor(Date.now() / 1000);
@@ -18,6 +21,24 @@ class RequestError extends Error {
 
 function json(data, status = 200, headers = {}) {
     return Response.json(data, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
+}
+
+async function getLegacyFlightVotes() {
+    try {
+        const response = await fetch('https://games.roblox.com/v1/games/votes?universeIds=' + legacyFlightUniverseId, {
+            signal: AbortSignal.timeout(8000)
+        });
+        if (response.ok) {
+            const { data } = await response.json();
+            const votes = data?.find(game => game.id === legacyFlightUniverseId);
+            if ([votes?.upVotes, votes?.downVotes].every(count => Number.isSafeInteger(count) && count >= 0)) {
+                return json({ likes: votes.upVotes, dislikes: votes.downVotes });
+            }
+        }
+    } catch (error) {
+        console.warn('Roblox vote counts could not be loaded', error);
+    }
+    throw new RequestError(502, 'Roblox vote counts are temporarily unavailable.');
 }
 
 function cookie(request, key) {
@@ -227,7 +248,12 @@ export default {
             if (request.method !== 'GET' && request.headers.get('Origin') !== url.origin) throw new RequestError(403, 'Invalid request origin.');
             const user = await currentUser(request, env.DB);
             if ((request.method !== 'GET' || pathname === '/api/me/photos') && !user) throw new RequestError(401, 'Sign in with Roblox first.');
-            if (pathname === '/api/me' && request.method === 'GET') return json({ user });
+            if (pathname === '/api/me' && request.method === 'GET') return json({ user, canViewGameRating: user?.id === ratingOwnerId });
+            if (pathname === '/api/me/game-rating' && request.method === 'GET') {
+                if (!user) throw new RequestError(401, 'Sign in with Roblox first.');
+                if (user.id !== ratingOwnerId) throw new RequestError(403, 'This calculator is available to the owner.');
+                return await getLegacyFlightVotes();
+            }
             if (pathname === '/api/me/photos' && request.method === 'GET') return await listPhotos(env.DB, url, null, user.id);
             if (pathname === '/api/logout' && request.method === 'POST') {
                 await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await hash(cookie(request, '__Host-lf-session'))).run();

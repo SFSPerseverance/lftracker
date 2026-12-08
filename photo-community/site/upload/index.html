@@ -6,7 +6,7 @@
   <title>Upload a photo · LegacyFlight</title>
   <link rel="stylesheet" href="/site.css?v=4">
   <script src="/dither.js?v=7" defer></script>
-  <script src="/site.js?v=4" defer></script>
+  <script src="/site.js?v=5" defer></script>
 </head>
 <body>
   <header>
@@ -25,6 +25,15 @@
   </header>
   <main>
     <p id="status" role="status"></p>
+    <section id="game-rating" hidden aria-labelledby="game-rating-heading">
+      <h2 id="game-rating-heading">LegacyFlight game rating</h2>
+      <p id="game-rating-counts" role="status"></p>
+      <form id="game-rating-form">
+        <label>Target rating (%) <input id="game-rating-target" type="number" min="0.1" max="100" step="0.1" value="70" required></label>
+        <button type="submit" formnovalidate>Refresh Roblox votes</button>
+      </form>
+      <p id="game-rating-result" aria-live="polite"></p>
+    </section>
     <section id="upload">
       <h2>Upload a photo</h2>
       <p id="upload-signin" hidden><a href="/auth/login?next=upload">Sign in with Roblox to upload a photo.</a></p>

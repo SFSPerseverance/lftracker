@@ -164,6 +164,61 @@ async function perform(control, action) {
     finally { control.disabled = false; }
 }
 
+function showGameRatingCalculator() {
+    const section = $('game-rating');
+    const form = $('game-rating-form');
+    const target = $('game-rating-target');
+    const counts = $('game-rating-counts');
+    const result = $('game-rating-result');
+    const format = new Intl.NumberFormat('en-US');
+    let votes;
+
+    function calculate() {
+        if (!votes || !target.validity.valid) {
+            result.textContent = '';
+            return;
+        }
+        const percentage = Math.round(target.valueAsNumber * 10);
+        if (percentage === 1000 && votes.dislikes > 0) {
+            result.textContent = '100% is unreachable while the game has dislikes.';
+            return;
+        }
+        const needed = percentage === 1000 ? 1 :
+            Math.max(1, Math.ceil(percentage * votes.dislikes / (1000 - percentage)));
+        const additional = Math.max(0, needed - votes.likes);
+        result.textContent = 'Total likes needed: ' + format.format(needed) +
+            ' · Additional likes needed: ' + format.format(additional);
+    }
+
+    async function refresh() {
+        const button = form.querySelector('button');
+        button.disabled = true;
+        counts.textContent = 'Loading Roblox votes…';
+        votes = null;
+        calculate();
+        try {
+            votes = await api('/me/game-rating');
+            const total = votes.likes + votes.dislikes;
+            const rating = total ? (100 * votes.likes / total).toFixed(1) + '%' : 'No votes yet';
+            counts.textContent = format.format(votes.likes) + ' likes · ' +
+                format.format(votes.dislikes) + ' dislikes · ' + rating;
+            calculate();
+        } catch (error) {
+            counts.textContent = error.message;
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    section.hidden = false;
+    target.addEventListener('input', calculate);
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        refresh();
+    });
+    refresh();
+}
+
 filters?.addEventListener('submit', event => {
     event.preventDefault();
     perform(filters.querySelector('button'), () => loadGallery(true));
@@ -201,6 +256,7 @@ $('sign-out')?.addEventListener('click', event => perform(event.currentTarget, a
         const [models, session] = await Promise.all([api('/catalog'), api('/me')]);
         catalog = models.catalog;
         user = session.user;
+        if (session.canViewGameRating) showGameRatingCalculator();
         if (user) {
             $('account').textContent = 'Signed in as ' + user.username;
             $('account').hidden = $('sign-out').hidden = false;
