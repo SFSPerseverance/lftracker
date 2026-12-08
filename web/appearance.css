@@ -623,6 +623,8 @@ body[data-appearance="atc"] {
     image-rendering: pixelated;
 }
 
+#aircraft-image-container img:not([data-rgb332]) { visibility: hidden; }
+
 #ocean-dither {
     position: absolute;
     inset: 0;

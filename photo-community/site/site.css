@@ -66,6 +66,7 @@ fieldset { min-width: 0; max-width: calc(100% - 1rem); border: 1px solid #999; }
 .gallery p { margin: 4px 0 0; }
 .gallery img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: 6px; background: #eee; }
 :is(.gallery, #photo-content) img { image-rendering: pixelated; }
+:is(.gallery, #photo-content) img:not([data-rgb332]) { visibility: hidden; }
 #photo-content img { display: block; max-width: 100%; max-height: 70dvh; }
 :is(#more, #album-more) { margin-top: 8px; }
 [hidden] { display: none !important; }

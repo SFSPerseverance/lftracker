@@ -42,7 +42,8 @@
       left: 0;
       width: 100%;
       height: 100%;
-      background: url('../assets/background.png') center/cover no-repeat;
+      background: var(--dithered-background, none) center/cover no-repeat;
+      image-rendering: pixelated;
       background-size: cover;
       z-index: 0;
     }
@@ -388,8 +389,15 @@
 
   <script src="../web/game-data.js"></script>
   <script src="../web/photo-community-config.js"></script>
+  <script src="../photo-community/site/dither.js?v=9"></script>
   <script>
     if (PHOTO_COMMUNITY_ORIGIN && PHOTO_COMMUNITY_UPLOADS_ENABLED) location.replace(PHOTO_COMMUNITY_ORIGIN);
+    const backgroundImage = new Image();
+    backgroundImage.onload = () => {
+      const background = ditherPhotoCanvas(backgroundImage).toDataURL('image/png');
+      document.body.style.setProperty('--dithered-background', 'url("' + background + '")');
+    };
+    backgroundImage.src = '../assets/background.png';
     const SUPABASE_URL = 'https://qhffydtxzlwoxgllvtif.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFoZmZ5ZHR4emx3b3hnbGx2dGlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjI1NzkwNjAsImV4cCI6MjA3ODE1NTA2MH0.CAacFj8c14KlGu0HJ_1Zjf6hVadaGd5hPJleH8zftIQ';
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -556,6 +564,7 @@
         offsetX = Math.round((cw - drawW) / 2);
       }
       drawArea = { x: offsetX, y: offsetY, w: drawW, h: drawH };
+      ctx.imageSmoothingEnabled = false;
       ctx.drawImage(image, offsetX, offsetY, drawW, drawH);
     }
 
@@ -734,8 +743,9 @@
       const f = fileInput.files[0];
       if (!f) return;
       const url = URL.createObjectURL(f);
-      image = new Image();
-      image.onload = () => {
+      const sourceImage = new Image();
+      sourceImage.onload = () => {
+        image = ditherPhotoCanvas(sourceImage);
         imgLoaded = true;
         resizeMainCanvas();
         crop.w = Math.floor(mainCanvas.width * 0.7);
@@ -746,7 +756,8 @@
         URL.revokeObjectURL(url);
         updateSubmitState();
       };
-      image.src = url;
+      sourceImage.onerror = () => URL.revokeObjectURL(url);
+      sourceImage.src = url;
     });
 
     function updatePreview() {
@@ -786,6 +797,7 @@
       const srcH = sh * scaleY;
 
       pctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+      pctx.imageSmoothingEnabled = false;
       pctx.drawImage(image, srcX, srcY, srcW, srcH, 0, 0, previewCanvas.width, previewCanvas.height);
     }
 
