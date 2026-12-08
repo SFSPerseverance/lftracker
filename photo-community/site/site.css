@@ -1,4 +1,5 @@
 :root {
+    scrollbar-gutter: stable both-edges;
     font: 16px "Times New Roman", Times, serif;
     color: #000;
     background: #ccc;
