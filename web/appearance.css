@@ -2,7 +2,7 @@
     background: #ccc;
     color-scheme: light;
     font-family: "Times New Roman", Times, serif;
-    font-size: 17px;
+    font-size: 16px;
     line-height: 1.35;
 }
 
@@ -342,7 +342,7 @@ body[data-appearance="atc"] {
 #map-heading {
     margin: 0;
     padding: 4px 8px;
-    background: #000099;
+    background: #006;
     color: #ffffff;
     font-size: 1.125rem;
     font-weight: bold;
@@ -456,7 +456,7 @@ body[data-appearance="atc"] {
 
 .tracker-directory :is(#aircraft-callsign, #airport-name) {
     box-sizing: border-box;
-    background: #000099;
+    background: #006;
     color: #ffffff;
     font-size: 1.125rem;
     font-weight: bold;
@@ -576,15 +576,42 @@ body[data-appearance="atc"] {
 }
 
 .map-logo {
-    image-rendering: pixelated;
     position: absolute;
     right: 8px;
     bottom: 8px;
     width: min(196px, 72%);
-    height: auto;
-    pointer-events: none;
     user-select: none;
 }
+
+.map-logo img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+
+.dial-up-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 10001;
+    display: grid;
+    place-items: center;
+    background: #ccc;
+    color: #000;
+    pointer-events: none;
+    animation: dial-up-ready 1.25s step-end forwards;
+}
+
+.dial-up-window {
+    width: min(20rem, calc(100vw - 32px));
+    padding: 8px;
+    border: 2px solid;
+    border-color: #fff #666 #666 #fff;
+    background: #fff;
+}
+
+.dial-up-window strong { display: block; padding: 4px 8px; background: #006; color: #fff; }
+.dial-up-window p { margin: 8px 0; }
+.dial-up-progress { height: 12px; border: 1px solid #999; }
+.dial-up-progress span { display: block; height: 100%; background: #006; animation: dial-up-progress 1.2s steps(6, end) both; }
+@keyframes dial-up-progress { from { width: 0; } to { width: 100%; } }
+@keyframes dial-up-ready { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .dial-up-screen { display: none; } }
 
 :is(.directory, #aircraft-panel, #airport-panel)::-webkit-scrollbar-button {
     display: none;

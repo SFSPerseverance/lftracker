@@ -244,6 +244,7 @@ function enableMapNavigation() {
     }, { passive: false });
 
     container.addEventListener('pointerdown', (event) => {
+        if (event.target.closest('.map-logo')) return;
         if (!curVB || event.button !== 0 || pointers.size >= 2) return;
         if (!pointers.size) {
             suppressClick = false;

@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="LFTracker" />
   <link rel="manifest" href="./site.webmanifest" />
-  <link rel="stylesheet" href="web/appearance.css?v=6" />
+  <link rel="stylesheet" href="web/appearance.css?v=7" />
   <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
 </head>
 
@@ -24,6 +24,13 @@
       </filter>
     </defs>
   </svg>
+  <aside class="dial-up-screen" aria-hidden="true">
+    <div class="dial-up-window">
+      <strong>LegacyFlight Tracker</strong>
+      <p>Connecting to the flight tracker…</p>
+      <div class="dial-up-progress"><span></span></div>
+    </div>
+  </aside>
   <main class="tracker-directory">
     <details class="directory" open>
       <summary>Flight directory</summary>
@@ -165,7 +172,7 @@
           <g id="flight-trails" aria-hidden="true"></g>
           <g id="airport-layer" aria-label="Airports"></g>
         </svg>
-        <img class="map-logo" src="assets/legacyflight-indexed.png?v=3" width="196" height="40" alt="LegacyFlight" />
+        <a class="map-logo" href="https://legacyflight.net/" aria-label="LegacyFlight home"><img src="assets/legacyflight-indexed.png?v=3" width="196" height="40" alt="LegacyFlight"></a>
       </div>
     </div>
     <aside id="airport-panel" aria-labelledby="airport-name" hidden>
@@ -187,7 +194,7 @@
   <script src="web/game-data.js"></script>
   <script src="web/airport-panel.js"></script>
   <script src="web/atc-display.js"></script>
-  <script src="web/script.js?v=5"></script>
+  <script src="web/script.js?v=6"></script>
   <script src="photo-community/site/dither.js?v=11"></script>
   <script src="web/photo-community-config.js?v=2"></script>
   <script src="web/aircraftpanel.js?v=2"></script>

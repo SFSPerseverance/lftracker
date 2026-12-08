@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LegacyFlight Photo Library</title>
-  <link rel="stylesheet" href="/site.css?v=9">
+  <link rel="stylesheet" href="/site.css?v=10">
   <script src="/dither.js?v=11" defer></script>
-  <script type="module" src="/site.js?v=8"></script>
+  <script type="module" src="/site.js?v=9"></script>
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
 </head>
 <body>
-  <img class="library-logo" src="/legacyflight-196-rgb332.png" srcset="/legacyflight-196-rgb332.png 196w, /legacyflight-400-rgb332.png 400w, /legacyflight-768-rgb332.png 768w, /legacyflight-indexed.png?v=3 2441w" sizes="(min-width: 108rem) calc((100vw - 77rem) * 0.3), 196px" width="196" height="40" alt="LegacyFlight">
+  <a class="library-logo" href="https://legacyflight.net/" aria-label="LegacyFlight home"><img src="/legacyflight-196-rgb332.png" srcset="/legacyflight-196-rgb332.png 196w, /legacyflight-400-rgb332.png 400w, /legacyflight-768-rgb332.png 768w, /legacyflight-indexed.png?v=3 2441w" sizes="(min-width: 108rem) calc((100vw - 77rem) * 0.3), 196px" width="196" height="40" alt="LegacyFlight"></a>
   <header>
     <h1>LegacyFlight Photo Library</h1>
     <nav aria-label="Photo library">
@@ -18,9 +18,9 @@
       <a href="/?album=own" id="album-link">Own Album</a>
       <a href="/upload/" id="upload-link">Upload a photo</a>
       <a href="https://sfsperseverance.github.io/lftracker/">Flight tracker</a>
-      <a href="https://sfsperseverance.github.io/lftracker/photos/privacy.html">Privacy policy</a>
-      <a href="https://sfsperseverance.github.io/lftracker/photos/terms.html">Terms of service</a>
-      <a href="/auth/login" id="sign-in">Sign in with Roblox</a>
+      <a href="https://legacyflight.net/privacy">Privacy policy</a>
+      <a href="https://legacyflight.net/terms">Terms of service</a>
+      <a href="/auth/login" id="sign-in">Sign in with ROBLOX</a>
       <button id="sign-out" hidden>Sign out</button>
     </nav>
     <p id="account" hidden></p>
@@ -32,7 +32,7 @@
       <p id="game-rating-counts" role="status"></p>
       <form id="game-rating-form">
         <label>Target rating (%) <input id="game-rating-target" type="number" min="0.1" max="100" step="0.1" value="70" required></label>
-        <button type="submit" formnovalidate>Refresh Roblox votes</button>
+        <button type="submit" formnovalidate>Refresh ROBLOX votes</button>
       </form>
       <p id="game-rating-result" aria-live="polite"></p>
     </section>
@@ -48,7 +48,7 @@
     </section>
     <section id="own-album" hidden aria-labelledby="own-album-title">
       <h2 id="own-album-title">Own Album</h2>
-      <p id="album-signin" hidden><a href="/auth/login?next=album">Sign in with Roblox</a> to see your uploads.</p>
+      <p id="album-signin" hidden><a href="/auth/login?next=album">Sign in with ROBLOX</a> to see your uploads.</p>
       <div id="album-gallery" class="gallery"></div>
       <button type="button" id="album-more" hidden>Load more photos</button>
     </section>
