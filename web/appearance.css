@@ -132,6 +132,25 @@ body[data-appearance="terrain"] {
     color: var(--ink);
 }
 
+#aircraft-image-container .aircraft-photo-upload {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border: 2px outset #ddd;
+    background: #ddd;
+    color: #006;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+#aircraft-image-container .aircraft-photo-upload:only-child { position: static; }
+#aircraft-image-container .aircraft-photo-upload:active { border-style: inset; }
+#aircraft-image-container .aircraft-photo-upload:focus-visible { outline: 1px dotted #006; outline-offset: 2px; }
+
 .airport-marker {
     cursor: pointer;
 }

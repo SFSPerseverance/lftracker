@@ -318,7 +318,8 @@ function aircraftUploadLink(aircraft, model) {
   if (livery) url.searchParams.set('livery', livery);
   const link = document.createElement('a');
   link.href = url.href;
-  link.textContent = 'Upload a photo';
+  link.className = 'aircraft-photo-upload';
+  link.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M7 2h2v1h1v1h1v1h1v2h-2V6H9v5H7V6H6v1H4V5h1V4h1V3h1zm-4 9h2v2h6v-2h2v4H3z"/></svg><span>Upload a photo</span>';
   return link;
 }
 
@@ -332,7 +333,8 @@ function showAircraftPhotos(photos, aircraft, imageContainer, gallery, alt, uplo
     image.addEventListener('load', () => applyPhotoDither(image, 640, 0.4), { once: true });
     image.onerror = () => {
       if (window.selectedAircraft === aircraft && image.parentElement === imageContainer) {
-        imageContainer.textContent = 'Image failed to load';
+        if (uploadLink) imageContainer.replaceChildren(uploadLink);
+        else imageContainer.textContent = 'Image failed to load';
       }
     };
     imageContainer.append(image);
@@ -343,6 +345,7 @@ function showAircraftPhotos(photos, aircraft, imageContainer, gallery, alt, uplo
       if (selected.page) credit.href = selected.page;
       imageContainer.append(credit);
     }
+    if (uploadLink && index === photos.length - 1) imageContainer.append(uploadLink);
     [...gallery.querySelectorAll('button')].forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
   };
 
@@ -355,7 +358,6 @@ function showAircraftPhotos(photos, aircraft, imageContainer, gallery, alt, uplo
     button.addEventListener('click', () => display(index));
     gallery.append(button);
   });
-  if (uploadLink) gallery.append(uploadLink);
   gallery.hidden = !gallery.childElementCount;
   display(0);
 }
@@ -401,11 +403,8 @@ window.showAircraftDetails = async function (aircraft) {
       if (window.selectedAircraft !== aircraft) return;
       const uploadLink = PHOTO_COMMUNITY_ORIGIN ? aircraftUploadLink(aircraft, model) : null;
       if (!photos.length) {
-        imageContainer.textContent = 'No image available';
-        if (uploadLink) {
-          gallery.append(uploadLink);
-          gallery.hidden = false;
-        }
+        if (uploadLink) imageContainer.replaceChildren(uploadLink);
+        else imageContainer.textContent = 'No image available';
         return;
       }
       showAircraftPhotos(photos, aircraft, imageContainer, gallery, icao + ' · ' + (getGameLivery(aircraft, model) || livery), uploadLink);
