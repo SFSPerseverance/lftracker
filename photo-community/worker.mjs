@@ -47,7 +47,7 @@ async function getLegacyFlightVotes() {
     } catch (error) {
         console.warn('Roblox vote counts could not be loaded', error);
     }
-    throw new RequestError(502, 'Roblox vote counts are temporarily unavailable.');
+    throw new RequestError(502, 'ROBLOX vote counts are temporarily unavailable.');
 }
 
 function cookie(request, key) {
@@ -73,7 +73,7 @@ async function currentUser(request, db) {
 
 async function robloxLogin(request, env, url) {
     if (!env.ROBLOX_CLIENT_ID || !env.ROBLOX_CLIENT_SECRET || !env.PHOTO_ORIGIN) {
-        throw new RequestError(503, 'Roblox sign-in has not been configured.');
+        throw new RequestError(503, 'ROBLOX sign-in has not been configured.');
     }
     const photoOrigin = new URL(env.PHOTO_ORIGIN);
     const callback = env.ROBLOX_REDIRECT_URI ||
@@ -271,10 +271,10 @@ export default {
             if (!['GET', 'POST', 'DELETE'].includes(request.method)) throw new RequestError(405, 'Method not allowed.');
             if (request.method !== 'GET' && request.headers.get('Origin') !== url.origin) throw new RequestError(403, 'Invalid request origin.');
             const user = await currentUser(request, env.DB);
-            if ((request.method !== 'GET' || pathname === '/api/me/photos') && !user) throw new RequestError(401, 'Sign in with Roblox first.');
+            if ((request.method !== 'GET' || pathname === '/api/me/photos') && !user) throw new RequestError(401, 'Sign in with ROBLOX first.');
             if (pathname === '/api/me' && request.method === 'GET') return json({ user, canViewGameRating: user?.id === ratingOwnerId });
             if (pathname === '/api/me/game-rating' && request.method === 'GET') {
-                if (!user) throw new RequestError(401, 'Sign in with Roblox first.');
+                if (!user) throw new RequestError(401, 'Sign in with ROBLOX first.');
                 if (user.id !== ratingOwnerId) throw new RequestError(403, 'This calculator is available to the owner.');
                 return await getLegacyFlightVotes();
             }

@@ -210,7 +210,7 @@ function showGameRatingCalculator() {
     async function refresh() {
         const button = form.querySelector('button');
         button.disabled = true;
-        counts.textContent = 'Loading Roblox votes…';
+        counts.textContent = 'Loading ROBLOX votes…';
         votes = null;
         calculate();
         try {
@@ -300,7 +300,7 @@ $('sign-out')?.addEventListener('click', event => perform(event.currentTarget, a
             if (photoId) await showPhoto();
             else await loadGallery(true);
         }
-        if (query.has('signin')) message('Roblox sign-in could not be completed.');
+        if (query.has('signin')) message('ROBLOX sign-in could not be completed.');
     } catch (error) {
         message(error.message);
     }

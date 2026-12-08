@@ -26,6 +26,29 @@ header {
 
 h1 { margin: 0; }
 h1 img { display: block; max-width: 100%; height: auto; margin: auto; image-rendering: pixelated; }
+.home-logo { display: inline-block; width: min(100%, 400px); perspective: 700px; }
+.logo-object { display: block; position: relative; transform-style: preserve-3d; animation: logo-spin 8s linear infinite; }
+.logo-object img { position: relative; transform: translateZ(8px); backface-visibility: hidden; }
+.logo-object::before, .logo-object::after {
+    position: absolute;
+    inset: 0;
+    display: block;
+    content: "";
+}
+.logo-object::before {
+    background: #b60000;
+    mask: url("/legacyflight.png") center / 100% 100% no-repeat;
+    transform: translateZ(3px);
+    filter: drop-shadow(2px 2px #920000);
+}
+.logo-object::after {
+    background: url("/legacyflight.png") center / 100% 100% no-repeat;
+    transform: rotateY(180deg) translateZ(3px);
+    backface-visibility: hidden;
+    image-rendering: pixelated;
+}
+@keyframes logo-spin { to { transform: rotateY(360deg); } }
+@media (prefers-reduced-motion: reduce) { .logo-object { animation: none; } }
 header p { margin: 10px 0 16px; }
 a { color: #009; }
 a:visited { color: #606; }
@@ -56,6 +79,10 @@ section h2 { margin: 0; background: #006; font-size: 1rem; }
 section h2 a { display: block; padding: 5px 10px; color: #fff; }
 section h2 a:visited { color: #fff; }
 section p { margin: 0; padding: 10px; }
+footer { padding: 6px 10px; border-top: 1px solid #999; font-size: .9rem; }
+.policy { box-sizing: border-box; padding: 16px; }
+.policy-links { margin: 0 0 16px; padding-bottom: 8px; border-bottom: 1px solid #999; font-size: .9rem; }
+.policy h2 { font-size: 1.15rem; }
 
 @media (max-width: 560px) {
     nav { grid-template-columns: 1fr; }
