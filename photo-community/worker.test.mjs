@@ -73,6 +73,9 @@ test('Roblox sign-in, session auth, uploads, ranked photos, votes, and comments'
 
     let profile = { sub: '12345', preferred_username: 'pilot', name: 'Test Pilot' };
     t.mock.method(globalThis, 'fetch', async (url, init) => {
+        if (url === 'https://games.roblox.com/v1/games/votes?universeIds=6128676256') {
+            return Response.json({ data: [{ id: 6128676256, upVotes: 2337, downVotes: 1405 }] });
+        }
         if (url.endsWith('/token')) {
             assert.equal(init.body.get('redirect_uri'), origin + '/auth/callback');
             assert.ok(init.body.get('code_verifier'));
@@ -86,6 +89,9 @@ test('Roblox sign-in, session auth, uploads, ranked photos, votes, and comments'
     const session = good.headers.getSetCookie().find(value => value.startsWith('__Host-lf-session=')).split(';')[0];
     const headers = { Cookie: session, Origin: origin };
     assert.equal((await (await call('/api/me', { headers })).json()).user.username, 'pilot');
+    const ratingPath = '/api/me/game-rating';
+    assert.equal((await call(ratingPath)).status, 401);
+    assert.equal((await call(ratingPath, { headers })).status, 403);
 
     const upload = () => {
         const form = new FormData();
@@ -142,6 +148,15 @@ test('Roblox sign-in, session auth, uploads, ranked photos, votes, and comments'
     assert.equal((await call(photo, { headers })).status, 404);
     assert.equal((await call(rows[0].url)).status, 404);
     assert.equal((await (await call(album, { headers })).json()).photos.length, 5);
+    profile = { sub: '2484047761', preferred_username: 'owner', name: 'Owner' };
+    const ownerLogin = await call('/auth/login');
+    const ownerState = new URL(ownerLogin.headers.get('Location')).searchParams.get('state');
+    const ownerSession = await call('/auth/callback?state=' + ownerState + '&code=test', {
+        headers: { Cookie: ownerLogin.headers.get('Set-Cookie').split(';')[0] }
+    });
+    const ownerHeaders = { Cookie: ownerSession.headers.getSetCookie().find(value => value.startsWith('__Host-lf-session=')).split(';')[0] };
+    assert.equal((await (await call('/api/me', { headers: ownerHeaders })).json()).canViewGameRating, true);
+    assert.deepEqual(await (await call(ratingPath, { headers: ownerHeaders })).json(), { likes: 2337, dislikes: 1405 });
     await write('/api/logout', {});
     assert.equal((await (await call('/api/me', { headers })).json()).user, null);
 });
