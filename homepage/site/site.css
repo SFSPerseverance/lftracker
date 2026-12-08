@@ -1,0 +1,62 @@
+:root {
+    color-scheme: light;
+    background: #ccc;
+    color: #000;
+    font: 18px/1.4 "Times New Roman", Times, serif;
+}
+
+body {
+    margin: 0;
+    padding: clamp(12px, 5vw, 64px) 12px;
+}
+
+main {
+    max-width: 46rem;
+    margin: 0 auto;
+    border: 2px solid;
+    border-color: #fff #666 #666 #fff;
+    background: #fff;
+}
+
+header {
+    padding: clamp(20px, 5vw, 44px) 16px;
+    text-align: center;
+    border-top: 10px solid #006;
+}
+
+h1 { margin: 0; }
+h1 img { display: block; max-width: 100%; height: auto; margin: auto; image-rendering: pixelated; }
+header p { margin: 10px 0 16px; }
+a { color: #009; }
+a:visited { color: #606; }
+a:focus-visible { outline: 2px dotted currentColor; outline-offset: 3px; }
+
+.play {
+    display: inline-block;
+    padding: 5px 16px;
+    border: 2px outset #ddd;
+    background: #ddd;
+    color: #006;
+    font-weight: bold;
+}
+
+.play:active { border-style: inset; }
+
+nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px;
+    border-top: 1px solid #999;
+    background: #eee;
+}
+
+section { border: 1px solid #999; background: #fff; }
+section h2 { margin: 0; background: #006; font-size: 1rem; }
+section h2 a { display: block; padding: 5px 10px; color: #fff; }
+section h2 a:visited { color: #fff; }
+section p { margin: 0; padding: 10px; }
+
+@media (max-width: 560px) {
+    nav { grid-template-columns: 1fr; }
+}
