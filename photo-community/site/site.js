@@ -9,7 +9,15 @@ const photoId = query.get('photo');
 const ownAlbum = query.get('album') === 'own' && !photoId;
 const uploadForm = $('upload-form');
 const filters = $('filters');
+const uploadPrefillKey = 'legacyflight-upload-prefill';
+if (uploadForm && (query.has('aircraft') || query.has('livery'))) {
+    try {
+        sessionStorage.setItem(uploadPrefillKey, JSON.stringify({ aircraft: query.get('aircraft'), livery: query.get('livery') }));
+    } catch { /* The selections in the current URL still work. */ }
+}
 let catalog = [], user, page = 0, galleryVersion = 0;
+let relatedPhoto;
+let relatedVersion = 0;
 
 async function api(path, init) {
     const response = await fetch('/api' + path, init);
@@ -79,6 +87,25 @@ function refreshUploadOptions(preserve = false) {
     $('configuration').hidden = !container.childElementCount;
 }
 
+function initializeUploadSelections() {
+    const aircraft = $('upload-aircraft');
+    const livery = $('upload-livery');
+    let prefill = { aircraft: query.get('aircraft'), livery: query.get('livery') };
+    try {
+        if (!prefill.aircraft && !prefill.livery) prefill = JSON.parse(sessionStorage.getItem(uploadPrefillKey) || 'null') || prefill;
+        if (user) sessionStorage.removeItem(uploadPrefillKey);
+    } catch { /* The selections in the current URL still work. */ }
+    if (!user) return;
+    modelSelections('upload-aircraft', null);
+    if (catalog.some(model => model.key === prefill.aircraft)) {
+        aircraft.value = prefill.aircraft;
+        const model = refreshLiveries('upload-aircraft', 'upload-livery', null);
+        const match = model?.liveries.find(item => item.name.toLowerCase() === prefill.livery?.toLowerCase());
+        if (match) livery.value = match.name;
+    }
+    refreshUploadOptions();
+}
+
 function aircraftName(key) {
     return catalog.find(model => model.key === key)?.name || key;
 }
@@ -99,6 +126,15 @@ function imageNode(photo) {
     return image;
 }
 
+function photoCard(photo) {
+    const link = make('a');
+    link.href = photo.page;
+    link.append(imageNode(photo), make('strong', photoHeading(photo)), make('p', 'Photo by ' + photo.username + ' · ' + photo.score + ' votes'));
+    const card = make('article');
+    card.append(link);
+    return card;
+}
+
 async function loadGallery(reset = false) {
     const version = ++galleryVersion;
     if (reset) page = 0;
@@ -113,11 +149,7 @@ async function loadGallery(reset = false) {
     if (reset) gallery.replaceChildren();
     if (!data.photos.length && reset) gallery.append(make('p', ownAlbum ? 'You haven’t uploaded any photos yet.' : 'No photos found.'));
     for (const photo of data.photos) {
-        const link = make('a');
-        link.href = photo.page;
-        link.append(imageNode(photo), make('strong', photoHeading(photo)), make('p', 'Photo by ' + photo.username + ' · ' + photo.score + ' votes'));
-        const card = make('article');
-        card.append(link);
+        const card = photoCard(photo);
         if (ownAlbum) {
             const remove = make('button', 'Delete photo');
             remove.type = 'button';
@@ -138,6 +170,39 @@ async function loadGallery(reset = false) {
     $(ownAlbum ? 'album-more' : 'more').hidden = !data.more;
     page++;
 }
+
+async function loadRelatedPhotos(view) {
+    if (!relatedPhoto) return;
+    const version = ++relatedVersion;
+    const gallery = $('related-gallery');
+    const notice = $('related-status');
+    const search = new URLSearchParams({ exclude: relatedPhoto.id });
+    if (view === 'aircraft' || view === 'airframe') search.set('aircraft', relatedPhoto.aircraft);
+    if (view === 'aircraft') search.set('livery', relatedPhoto.livery);
+    if (view === 'airline') {
+        const model = catalog.find(item => item.key === relatedPhoto.aircraft);
+        const livery = model?.liveries.find(item => item.name === relatedPhoto.livery);
+        for (const label of liveryFilterLabels(livery || { name: relatedPhoto.livery })) search.append('liveryGroup', label);
+    }
+    for (const button of $('related-photos').querySelectorAll('[data-feed]')) {
+        button.setAttribute('aria-pressed', String(button.dataset.feed === view));
+    }
+    gallery.replaceChildren();
+    notice.textContent = 'Loading photos…';
+    try {
+        const { photos } = await api('/photos?' + search);
+        if (version !== relatedVersion) return;
+        gallery.append(...photos.map(photoCard));
+        notice.textContent = photos.length ? '' : 'No other photos in this feed.';
+    } catch (error) {
+        if (version === relatedVersion) notice.textContent = error.message;
+    }
+}
+
+$('related-photos')?.addEventListener('click', event => {
+    const button = event.target.closest('button[data-feed]');
+    if (button) loadRelatedPhotos(button.dataset.feed);
+});
 
 async function showPhoto() {
     const { photo, comments, voted } = await api('/photos/' + encodeURIComponent(photoId));
@@ -172,6 +237,10 @@ async function showPhoto() {
     $('photo-detail').hidden = false;
     $('browse').hidden = true;
     $('comment-form').hidden = !user;
+    if (relatedPhoto?.id !== photo.id) {
+        relatedPhoto = photo;
+        loadRelatedPhotos('feed');
+    }
 }
 
 async function perform(control, action) {
@@ -283,10 +352,7 @@ $('sign-out')?.addEventListener('click', event => perform(event.currentTarget, a
         if (uploadForm) {
             $('upload-signin').hidden = Boolean(user);
             uploadForm.hidden = !user;
-            if (user) {
-                modelSelections('upload-aircraft', null);
-                refreshUploadOptions();
-            }
+            initializeUploadSelections();
         } else if (ownAlbum) {
             $('browse').hidden = true;
             $('own-album').hidden = false;

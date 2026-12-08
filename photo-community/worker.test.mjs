@@ -177,6 +177,15 @@ test('Roblox sign-in, session auth, uploads, ranked photos, votes, and comments'
     assert.deepEqual(await matchingLiveries('Singapore Airlines'), ['AirFlorida X Singapore', 'SingaporeAirlines']);
     assert.deepEqual(await matchingLiveries('Singapore Airlines', '737-200'), ['AirFlorida X Singapore']);
     assert.deepEqual(await matchingLiveries('British Airways'), ['BritishAirways', 'BritishAirways2']);
+    const related = new URLSearchParams({ aircraft: '1-11', livery: 'Generic', exclude: ids[1] });
+    const relatedPhotos = (await (await call('/api/photos?' + related)).json()).photos;
+    assert.equal(relatedPhotos.length, 4);
+    assert.ok(relatedPhotos.every(photo => photo.id !== ids[1] && photo.livery === 'Generic'));
+    const collaboration = new URLSearchParams();
+    collaboration.append('liveryGroup', 'Air Florida');
+    collaboration.append('liveryGroup', 'Singapore Airlines');
+    const shared = (await (await call('/api/photos?' + collaboration)).json()).photos;
+    assert.equal(shared.length, 3);
     await write('/api/logout', {});
     assert.equal((await (await call('/api/me', { headers })).json()).user, null);
 });
