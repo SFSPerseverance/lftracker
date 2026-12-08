@@ -44,7 +44,7 @@ function diffusePhotoPixels(pixels, width, height) {
     }
 }
 
-async function applyPhotoDither(image, maxWidth, strength = 1) {
+async function applyPhotoDither(image, previewWidth, strength = 1) {
     const source = image.src;
     const input = new Image();
     input.crossOrigin = 'anonymous';
@@ -52,20 +52,20 @@ async function applyPhotoDither(image, maxWidth, strength = 1) {
     try {
         await input.decode();
         if (image.src !== source) return;
-        const displayWidth = image.clientWidth || maxWidth;
-        const reduction = Math.min(1, Math.min(displayWidth, maxWidth) / input.naturalWidth, 1200 / input.naturalHeight);
         const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(input.naturalWidth * reduction));
-        canvas.height = Math.max(1, Math.round(input.naturalHeight * reduction));
+        canvas.width = input.naturalWidth;
+        canvas.height = input.naturalHeight;
         const context = canvas.getContext('2d');
         if (!context) return;
-        context.drawImage(input, 0, 0, canvas.width, canvas.height);
+        context.drawImage(input, 0, 0);
         const { width, height } = canvas;
         const frame = context.getImageData(0, 0, width, height);
-        if (width <= 640) {
+        const displayWidth = Math.min(image.clientWidth || previewWidth, previewWidth, width);
+        if (displayWidth <= 640) {
             diffusePhotoPixels(frame.data, width, height);
         } else {
-            const ditherScale = Math.min(1, Math.max(0, (height - 120) / 480));
+            const displayHeight = height * displayWidth / width;
+            const ditherScale = Math.min(1, Math.max(0, (displayHeight - 120) / 480));
             quantizePhotoPixels(frame.data, width, height, strength * ditherScale);
         }
         context.putImageData(frame, 0, 0);
