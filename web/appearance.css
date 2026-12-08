@@ -315,12 +315,46 @@ body[data-appearance="atc"] {
     text-decoration: underline;
 }
 
+body {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+}
+
+.tracker-site-header {
+    flex: none;
+    margin: 0 8px 8px;
+    border: 1px solid #999;
+    background: #fff;
+    color: #000;
+}
+
+.tracker-site-header h1 {
+    margin: 0;
+    padding: 4px 8px;
+    background: #006;
+    color: #fff;
+    font-size: 1.125rem;
+}
+
+.tracker-site-header nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem .75rem;
+    padding: 5px 8px;
+}
+
+.tracker-site-header a { color: #00c; }
+.tracker-site-header a:visited { color: #606; }
+.tracker-site-header [aria-current="page"] { font-weight: bold; }
+
 .tracker-directory {
     box-sizing: border-box;
     display: grid;
     grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
     gap: 8px;
-    height: 100dvh;
+    flex: 1;
+    min-height: 0;
     padding: 0 8px 8px;
     background: #cccccc;
     color: #000000;
