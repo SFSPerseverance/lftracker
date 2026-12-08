@@ -157,6 +157,26 @@ test('Roblox sign-in, session auth, uploads, ranked photos, votes, and comments'
     const ownerHeaders = { Cookie: ownerSession.headers.getSetCookie().find(value => value.startsWith('__Host-lf-session=')).split(';')[0] };
     assert.equal((await (await call('/api/me', { headers: ownerHeaders })).json()).canViewGameRating, true);
     assert.deepEqual(await (await call(ratingPath, { headers: ownerHeaders })).json(), { likes: 2337, dislikes: 1405 });
+    const variants = [
+        ['737-200', 'AirFlorida'],
+        ['737-200', 'AirFlorida X Singapore'],
+        ['737-100', 'SingaporeAirlines'],
+        ['1-11', 'BritishAirways'],
+        ['1-11', 'BritishAirways2'],
+    ];
+    for (const [type, livery] of variants) {
+        await env.DB.prepare("INSERT INTO photos(id,user_id,aircraft,livery,configuration,caption,media_type,created) VALUES (?, ?, ?, ?, '{}', '', 'image/png', 1)")
+            .bind(crypto.randomUUID(), '12345', type, livery).run();
+    }
+    async function matchingLiveries(group, aircraft = '') {
+        const search = new URLSearchParams({ liveryGroup: group, aircraft });
+        const { photos } = await (await call('/api/photos?' + search)).json();
+        return photos.map(photo => photo.livery).sort();
+    }
+    assert.deepEqual(await matchingLiveries('Air Florida'), ['AirFlorida', 'AirFlorida X Singapore']);
+    assert.deepEqual(await matchingLiveries('Singapore Airlines'), ['AirFlorida X Singapore', 'SingaporeAirlines']);
+    assert.deepEqual(await matchingLiveries('Singapore Airlines', '737-200'), ['AirFlorida X Singapore']);
+    assert.deepEqual(await matchingLiveries('British Airways'), ['BritishAirways', 'BritishAirways2']);
     await write('/api/logout', {});
     assert.equal((await (await call('/api/me', { headers })).json()).user, null);
 });
