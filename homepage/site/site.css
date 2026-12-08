@@ -59,7 +59,7 @@ section h2 { margin: 0; background: #006; font-size: 1rem; }
 section h2 a { display: block; padding: 5px 10px; color: #fff; }
 section h2 a:visited { color: #fff; }
 section p { margin: 0; padding: 10px; }
-footer { padding: 6px 10px; border-top: 1px solid #999; font-size: .9rem; }
+footer { padding: 6px 10px; border-top: 1px solid #999; font-size: .9rem; text-align: center; }
 .policy { box-sizing: border-box; padding: 16px; }
 .policy-links { margin: 0 0 16px; padding-bottom: 8px; border-bottom: 1px solid #999; font-size: .9rem; }
 .policy h2 { font-size: 1.15rem; }
