@@ -32,42 +32,28 @@ function diffusePhotoPixels(pixels, width, height) {
     }
 }
 
-function ditherPhotoCanvas(input) {
+function ditherPhotoCanvas(input, scale = 1) {
     const canvas = document.createElement('canvas');
-    canvas.width = input.naturalWidth;
-    canvas.height = input.naturalHeight;
+    canvas.width = Math.max(1, Math.round(input.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(input.naturalHeight * scale));
     const context = canvas.getContext('2d');
-    context.drawImage(input, 0, 0);
-    ditherPhotoFrame(context);
-    return canvas;
-}
-
-function ditherPhotoFrame(context) {
-    const { width, height } = context.canvas;
+    context.imageSmoothingQuality = 'high';
+    const { width, height } = canvas;
+    context.drawImage(input, 0, 0, width, height);
     const frame = context.getImageData(0, 0, width, height);
     diffusePhotoPixels(frame.data, width, height);
     context.putImageData(frame, 0, 0);
+    return canvas;
 }
 
-function ditherPhotoPreview(fullSize, image) {
-    const { width, height } = fullSize;
-    if (!image.clientWidth || !image.clientHeight) return fullSize;
-    const scaleX = image.clientWidth / width;
-    const scaleY = image.clientHeight / height;
+function photoPreviewScale(input, image) {
+    if (!image.clientWidth || !image.clientHeight) return 1;
+    const scaleX = image.clientWidth / input.naturalWidth;
+    const scaleY = image.clientHeight / input.naturalHeight;
     const scale = getComputedStyle(image).objectFit === 'cover'
         ? Math.max(scaleX, scaleY)
         : Math.min(scaleX, scaleY);
-    if (scale >= 1) return fullSize;
-    const preview = document.createElement('canvas');
-    preview.width = Math.max(1, Math.round(width * scale));
-    preview.height = Math.max(1, Math.round(height * scale));
-    const context = preview.getContext('2d');
-    // Average the source dither pattern before rebuilding it on the display grid.
-    context.imageSmoothingEnabled = true;
-    context.imageSmoothingQuality = 'high';
-    context.drawImage(fullSize, 0, 0, preview.width, preview.height);
-    ditherPhotoFrame(context);
-    return preview;
+    return Math.min(1, scale);
 }
 
 async function applyPhotoDither(image) {
@@ -78,7 +64,7 @@ async function applyPhotoDither(image) {
     try {
         await input.decode();
         if (image.src !== source) return;
-        const output = ditherPhotoPreview(ditherPhotoCanvas(input), image).toDataURL('image/png');
+        const output = ditherPhotoCanvas(input, photoPreviewScale(input, image)).toDataURL('image/png');
         if (output === 'data:,') throw new Error('Image exceeds the canvas size limit');
         image.src = output;
     } catch {
