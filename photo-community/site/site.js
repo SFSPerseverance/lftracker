@@ -77,7 +77,8 @@ function imageNode(photo) {
     const image = make('img');
     image.alt = photoHeading(photo);
     image.loading = 'lazy';
-    image.addEventListener('load', () => applyPhotoDither(image, photoId ? 1200 : 480, photoId ? 0.65 : 0.25), { once: true });
+    image.addEventListener('load', () => applyPhotoDither(image), { once: true });
+    image.addEventListener('error', () => { image.dataset.rgb332 = ''; }, { once: true });
     image.src = photo.url;
     return image;
 }
