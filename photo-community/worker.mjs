@@ -1,6 +1,6 @@
 import { catalog, validateConfiguration } from './catalog.mjs';
 import { liveryFilterLabels } from './site/livery-labels.mjs';
-import { collectFlightHistory, readFlightHistory } from './flight-history.mjs';
+import { purgeFlightHistory, readFlightHistory } from './flight-history.mjs';
 
 const roblox = 'https://apis.roblox.com/oauth/v1';
 const brandedPhotoOrigin = 'https://photos.legacyflight.net';
@@ -244,7 +244,7 @@ async function createPhoto(request, env, user) {
 
 export default {
     async scheduled(_event, env) {
-        await collectFlightHistory(env.DB);
+        await purgeFlightHistory(env.DB);
     },
     async fetch(request, env) {
         try {

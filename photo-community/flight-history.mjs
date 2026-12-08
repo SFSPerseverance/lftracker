@@ -1,5 +1,3 @@
-const wsEndpoint = 'https://lftracker-telemetry.sfsperseverance.workers.dev/ws/aircraft';
-const snapshotEndpoint = 'https://lftracker-telemetry.sfsperseverance.workers.dev/api/aircraft';
 const retentionMs = 24 * 60 * 60 * 1000;
 const validKey = value => /^[A-Za-z0-9._-]{1,128}$/.test(value);
 const round = value => Math.round(value * 100000) / 100000;
@@ -25,58 +23,8 @@ export function appendFlightReports(tracks, reports, now = Date.now() / 1000) {
     }
 }
 
-export async function collectFlightHistory(db) {
-    const started = Date.now();
-    const tracks = Object.create(null);
-    const persist = () => Object.keys(tracks).length
-        ? db.prepare('INSERT INTO flight_history VALUES (?,?) ON CONFLICT(captured_at) DO UPDATE SET tracks=excluded.tracks')
-            .bind(started, JSON.stringify(tracks)).run()
-        : Promise.resolve();
-
-    await db.prepare('DELETE FROM flight_history WHERE captured_at < ?').bind(started - retentionMs).run();
-    let socket;
-    try {
-        const response = await fetch(wsEndpoint, { headers: { Upgrade: 'websocket' }, signal: AbortSignal.timeout(8000) });
-        socket = response.webSocket;
-    } catch (error) {
-        console.warn('Flight history WebSocket unavailable', error);
-    }
-    if (!socket) {
-        const response = await fetch(snapshotEndpoint, { signal: AbortSignal.timeout(8000) });
-        if (response.ok) {
-            const { aircraft } = await response.json();
-            if (Array.isArray(aircraft)) appendFlightReports(tracks, aircraft);
-        }
-        await persist();
-        return;
-    }
-
-    let pending = Promise.resolve();
-    await new Promise(resolve => {
-        const timer = setTimeout(finish, Math.max(1000, 62000 - (Date.now() - started)));
-        const writer = setInterval(() => {
-            pending = pending.then(persist).catch(error => console.error('Flight history write failed', error));
-        }, 12000);
-        function finish() {
-            clearInterval(writer);
-            clearTimeout(timer);
-            resolve();
-        }
-        socket.addEventListener('message', event => {
-            try {
-                const report = JSON.parse(event.data);
-                if (Array.isArray(report.aircraft)) appendFlightReports(tracks, report.aircraft);
-            } catch (error) {
-                console.warn('Invalid flight history report', error);
-            }
-        });
-        socket.addEventListener('close', finish, { once: true });
-        socket.addEventListener('error', finish, { once: true });
-        socket.accept();
-    });
-    if (socket.readyState === 1) socket.close(1000, 'Recorder interval finished');
-    await pending;
-    await persist();
+export async function purgeFlightHistory(db, now = Date.now()) {
+    await db.prepare('DELETE FROM flight_history WHERE captured_at < ?').bind(now - retentionMs).run();
 }
 
 export async function readFlightHistory(db, aircraft, server, now = Date.now()) {
