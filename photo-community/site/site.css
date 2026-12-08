@@ -18,6 +18,14 @@ h1, h2 {
 h1 { margin: 0 -8px 8px; }
 .library-logo { display: block; width: fit-content; max-width: 100%; margin: 8px 0; }
 .library-logo img { display: block; max-width: 100%; height: auto; image-rendering: pixelated; }
+@media (min-width: 108rem) {
+    .library-logo {
+        position: absolute;
+        top: 28px;
+        left: min(4vw, calc((100% - 77rem) / 2 - 220px));
+        margin: 0;
+    }
+}
 h3 { padding: 3px 6px; background: #ffc; font-size: 1rem; }
 a { color: #00c; text-decoration: underline; }
 a:visited { color: #606; }
