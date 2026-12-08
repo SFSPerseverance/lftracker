@@ -5,24 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Play LegacyFlight on ROBLOX, follow live flights, and browse the community photo library.">
   <title>LegacyFlight</title>
-  <link rel="stylesheet" href="/site.css?v=3">
+  <link rel="stylesheet" href="/site.css?v=4">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <script src="/logo-3d.js" defer></script>
 </head>
 <body>
   <main>
     <header>
       <h1>
         <a class="home-logo" href="/" aria-label="LegacyFlight home">
-          <span class="logo-object">
-            <img class="logo-front" src="/legacyflight.png" alt="LegacyFlight" width="400" height="82">
-            <img class="logo-back" src="/legacyflight.png" alt="" width="400" height="82">
-            <span class="logo-depth" aria-hidden="true">
-              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-            </span>
-          </span>
+          <img id="logo-source" src="/legacyflight.png" alt="LegacyFlight" width="400" height="82">
+          <canvas id="logo-model" width="440" height="132" aria-hidden="true" hidden></canvas>
         </a>
       </h1>
-      <p>A flight simulator on ROBLOX.</p>
+      <p>Relive the Legacy</p>
       <a class="play" href="https://www.roblox.com/games/17883602911/LegacyFlight-Beta-I">Play on ROBLOX</a>
     </header>
     <nav aria-label="LegacyFlight sites">

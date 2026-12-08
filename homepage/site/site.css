@@ -26,27 +26,9 @@ header {
 
 h1 { margin: 0; }
 h1 img { display: block; max-width: 100%; height: auto; margin: auto; image-rendering: pixelated; }
-.home-logo { display: inline-block; width: min(100%, 400px); perspective: 700px; }
-.logo-object { display: block; position: relative; transform-style: preserve-3d; animation: logo-spin 8s linear infinite; }
-.logo-object img { width: 100%; backface-visibility: hidden; }
-.logo-front { position: relative; transform: translateZ(16px); }
-.logo-back { position: absolute; inset: 0; transform: rotateY(180deg) translateZ(16px); }
-.logo-depth { position: absolute; inset: 0; transform-style: preserve-3d; }
-.logo-depth span {
-    position: absolute;
-    inset: 0;
-    background: #b60000;
-    mask: url("/legacyflight.png") center / 100% 100% no-repeat;
-    image-rendering: pixelated;
-}
-.logo-depth span:nth-child(1) { transform: translateZ(-12px); }
-.logo-depth span:nth-child(2) { transform: translateZ(-8px); }
-.logo-depth span:nth-child(3) { transform: translateZ(-4px); }
-.logo-depth span:nth-child(5) { transform: translateZ(4px); }
-.logo-depth span:nth-child(6) { transform: translateZ(8px); }
-.logo-depth span:nth-child(7) { transform: translateZ(12px); }
-@keyframes logo-spin { to { transform: rotateY(360deg); } }
-@media (prefers-reduced-motion: reduce) { .logo-object { animation: none; } }
+.home-logo { display: inline-grid; place-items: center; width: min(100%, 440px); aspect-ratio: 440 / 132; }
+#logo-model { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.home-logo [hidden] { display: none; }
 header p { margin: 10px 0 16px; }
 a { color: #009; }
 a:visited { color: #606; }
