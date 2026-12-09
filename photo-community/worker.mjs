@@ -4,7 +4,8 @@ import { purgeFlightHistory, readFlightHistory } from './flight-history.mjs';
 
 const roblox = 'https://apis.roblox.com/oauth/v1';
 const brandedPhotoOrigin = 'https://photos.legacyflight.net';
-const ratingOwnerId = '2484047761';
+const siteOwnerId = '2484047761';
+const photoIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 // Universe ID of the LegacyFlight Beta I start place, 17883602911.
 const legacyFlightUniverseId = 6128676256;
 const maxImageBytes = 6 * 1024 * 1024;
@@ -84,7 +85,7 @@ async function robloxLogin(request, env, url) {
         const state = (url.origin === brandedPhotoOrigin ? 'photos_' : 'worker_') + random();
         const verifier = random();
         const next = url.searchParams.get('next');
-        const destination = ['upload', 'album'].includes(next) ? next : 'gallery';
+        const destination = ['upload', 'album'].includes(next) || photoIdPattern.test(next || '') ? next : 'gallery';
         const authorize = new URL(roblox + '/authorize');
         authorize.search = new URLSearchParams({
             client_id: env.ROBLOX_CLIENT_ID, redirect_uri: callback, response_type: 'code',
@@ -95,8 +96,9 @@ async function robloxLogin(request, env, url) {
 
     const [state, verifier, destination] = (cookie(request, '__Host-lf-oauth') || '').split('.');
     const code = url.searchParams.get('code');
-    const returnPage = destination === 'upload' ? '/upload/' : destination === 'album' ? '/?album=own' : '/';
-    const failurePage = returnPage + (destination === 'album' ? '&' : '?') + 'signin=failed';
+    const returnPage = destination === 'upload' ? '/upload/' : destination === 'album' ? '/?album=own' :
+        photoIdPattern.test(destination || '') ? '/?photo=' + destination : '/';
+    const failurePage = returnPage + (returnPage.includes('?') ? '&' : '?') + 'signin=failed';
     const clearState = setCookie('__Host-lf-oauth', '', 0);
     if (!code || !state || !verifier || state !== url.searchParams.get('state')) {
         return redirect(failurePage, [clearState]);
@@ -169,6 +171,21 @@ function photoOutput(row) {
 }
 
 const selectPhoto = 'SELECT p.id,p.aircraft,p.livery,p.configuration,p.caption,p.created,p.score,u.username FROM photos p JOIN users u ON p.user_id=u.id';
+
+async function listPhotoReports(db, page) {
+    const offset = Math.min(1000, Math.max(0, Number.parseInt(page, 10) || 0)) * 25;
+    const { results } = await db.prepare(`SELECT r.photo_id, r.reason, r.created, p.aircraft, p.livery, uploader.username,
+        reporter.username AS reporter FROM photo_reports r JOIN photos p ON p.id = r.photo_id
+        JOIN users uploader ON uploader.id = p.user_id JOIN users reporter ON reporter.id = r.reporter_id
+        ORDER BY r.created DESC, r.photo_id, r.reporter_id LIMIT 26 OFFSET ?`).bind(offset).all();
+    return json({
+        reports: results.slice(0, 25).map(({ photo_id, reason, created, reporter, ...photo }) => ({
+            reason, created, reporter,
+            photo: { ...photo, id: photo_id, url: '/images/' + photo_id, page: '/?photo=' + photo_id }
+        })),
+        more: results.length > 25
+    });
+}
 const liveryGroups = new Map();
 for (const model of catalog) {
     for (const livery of model.liveries) {
@@ -274,10 +291,16 @@ export default {
             if (request.method !== 'GET' && request.headers.get('Origin') !== url.origin) throw new RequestError(403, 'Invalid request origin.');
             const user = await currentUser(request, env.DB);
             if ((request.method !== 'GET' || pathname === '/api/me/photos') && !user) throw new RequestError(401, 'Sign in with ROBLOX first.');
-            if (pathname === '/api/me' && request.method === 'GET') return json({ user, canViewGameRating: user?.id === ratingOwnerId });
+            const isOwner = user?.id === siteOwnerId;
+            if (pathname === '/api/me' && request.method === 'GET') return json({ user, canViewGameRating: isOwner, canModerate: isOwner });
+            if (pathname === '/api/moderation/reports' && request.method === 'GET') {
+                if (!user) throw new RequestError(401, 'Sign in with ROBLOX first.');
+                if (!isOwner) throw new RequestError(403, 'Only the site owner can view reports.');
+                return await listPhotoReports(env.DB, url.searchParams.get('page'));
+            }
             if (pathname === '/api/me/game-rating' && request.method === 'GET') {
                 if (!user) throw new RequestError(401, 'Sign in with ROBLOX first.');
-                if (user.id !== ratingOwnerId) throw new RequestError(403, 'This calculator is available to the owner.');
+                if (!isOwner) throw new RequestError(403, 'This calculator is available to the owner.');
                 return await getLegacyFlightVotes();
             }
             if (pathname === '/api/me/photos' && request.method === 'GET') return await listPhotos(env.DB, url, null, user.id);
@@ -287,18 +310,28 @@ export default {
             }
             if (pathname === '/api/photos' && request.method === 'POST') return await createPhoto(request, env, user);
 
-            const match = pathname.match(/^\/api\/photos\/([0-9a-f-]{36})(?:\/(vote|comments))?$/);
+            const match = pathname.match(/^\/api\/photos\/([0-9a-f-]{36})(?:\/(vote|comments|report))?$/);
             if (!match) throw new RequestError(404, 'Page not found.');
             const [, id, action] = match;
             if (!action && request.method === 'DELETE') {
-                const owned = await env.DB.prepare('SELECT id FROM photos WHERE id=? AND user_id=?').bind(id, user.id).first();
-                if (!owned) throw new RequestError(404, 'Photo not found in your album.');
+                const photo = await env.DB.prepare('SELECT user_id FROM photos WHERE id=?').bind(id).first();
+                if (!photo || (!isOwner && photo.user_id !== user.id)) throw new RequestError(404, 'Photo not found.');
                 await env.IMAGES.delete(id);
-                await env.DB.prepare('DELETE FROM photos WHERE id=? AND user_id=?').bind(id, user.id).run();
+                await env.DB.prepare('DELETE FROM photos WHERE id=? AND user_id=?').bind(id, photo.user_id).run();
                 return json({ ok: true });
             }
             const photo = await env.DB.prepare(selectPhoto + ' WHERE p.id = ?').bind(id).first();
             if (!photo) throw new RequestError(404, 'Photo not found.');
+            if (action === 'report' && request.method === 'POST') {
+                const { reason } = await readJson(request);
+                const text = typeof reason === 'string' ? reason.trim() : '';
+                if (!text || text.length > 500) throw new RequestError(400, 'Enter a report reason of 1–500 characters.');
+                const result = await env.DB.prepare(`INSERT INTO photo_reports (photo_id, reporter_id, reason, created)
+                    SELECT id, ?, ?, ? FROM photos WHERE id = ?
+                    ON CONFLICT(photo_id, reporter_id) DO NOTHING`).bind(user.id, text, now(), id).run();
+                if (!result.meta.changes) throw new RequestError(409, 'You have already reported this photo, or it was removed.');
+                return json({ ok: true }, 201);
+            }
             if (!action && request.method === 'GET') {
                 const { results: comments } = await env.DB.prepare('SELECT c.id,c.body,c.created,u.username FROM comments c JOIN users u ON c.user_id=u.id WHERE c.photo_id=? ORDER BY c.created DESC,c.id LIMIT 100').bind(id).all();
                 const voted = user && await env.DB.prepare('SELECT 1 FROM votes WHERE photo_id=? AND user_id=?').bind(id, user.id).first();

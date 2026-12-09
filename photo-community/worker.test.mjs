@@ -7,7 +7,7 @@ import { appendFlightReports, readFlightHistory } from './flight-history.mjs';
 import { catalog, validateConfiguration } from './catalog.mjs';
 
 const origin = 'https://photos.example.test';
-const sql = (await Promise.all(['0001_photos.sql', '0002_flight_history.sql'].map(file =>
+const sql = (await Promise.all(['0001_photos.sql', '0002_flight_history.sql', '0003_photo_reports.sql'].map(file =>
     readFile(new URL('./migrations/' + file, import.meta.url), 'utf8')
 ))).join('\n');
 
@@ -186,6 +186,24 @@ test('Roblox sign-in, session auth, uploads, ranked photos, votes, and comments'
     collaboration.append('liveryGroup', 'Singapore Airlines');
     const shared = (await (await call('/api/photos?' + collaboration)).json()).photos;
     assert.equal(shared.length, 3);
+    const reportEndpoint = '/api/photos/' + ids[1] + '/report';
+    const reportQueue = '/api/moderation/reports';
+    const sendReport = (headers, reason) => call(reportEndpoint, {
+        method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ reason })
+    });
+    assert.equal((await sendReport({ Origin: origin }, 'Wrong livery')).status, 401);
+    assert.equal((await sendReport(otherHeaders, ' ')).status, 400);
+    assert.equal((await sendReport(otherHeaders, 'Wrong livery')).status, 201);
+    assert.equal((await sendReport(otherHeaders, 'Duplicate')).status, 409);
+    assert.equal((await call(reportQueue, { headers: otherHeaders })).status, 403);
+    assert.equal((await call(reportQueue)).status, 401);
+    const { reports } = await (await call(reportQueue, { headers: ownerHeaders })).json();
+    assert.equal(reports[0].reason, 'Wrong livery');
+    assert.equal(reports[0].photo.id, ids[1]);
+    assert.equal(reports[0].photo.url, '/images/' + ids[1]);
+    assert.equal((await call('/api/photos/' + ids[1], { method: 'DELETE', headers: { ...ownerHeaders, Origin: origin } })).status, 200);
+    assert.equal((await call('/images/' + ids[1])).status, 404);
+    assert.deepEqual((await (await call(reportQueue, { headers: ownerHeaders })).json()).reports, []);
     await write('/api/logout', {});
     assert.equal((await (await call('/api/me', { headers })).json()).user, null);
 });
