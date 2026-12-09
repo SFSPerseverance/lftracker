@@ -21,7 +21,7 @@ main {
 header {
     padding: clamp(20px, 5vw, 44px) 16px;
     text-align: center;
-    border-top: 10px solid #006;
+    border-top: 10px solid #ffaa00;
 }
 
 h1 { margin: 0; }
@@ -55,13 +55,14 @@ nav {
 }
 
 section { border: 1px solid #999; background: #fff; }
-section h2 { margin: 0; background: #006; font-size: 1rem; }
-section h2 a { display: block; padding: 5px 10px; color: #fff; }
-section h2 a:visited { color: #fff; }
+section h2 { margin: 0; background: #ffaa00; font-size: 1rem; }
+section h2 a { display: block; padding: 5px 10px; color: #000; }
+section h2 a:visited { color: #000; }
 section p { margin: 0; padding: 10px; }
 footer { padding: 6px 10px; border-top: 1px solid #999; font-size: .9rem; text-align: center; }
 .policy { box-sizing: border-box; padding: 16px; }
 .policy-links { margin: 0 0 16px; padding-bottom: 8px; border-bottom: 1px solid #999; font-size: .9rem; }
+.policy :is(h1, h2) { padding: 4px 8px; background: #ffaa00; }
 .policy h2 { font-size: 1.15rem; }
 
 @media (max-width: 560px) {

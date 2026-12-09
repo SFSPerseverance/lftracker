@@ -12,8 +12,8 @@ header { padding: 0 8px 8px; }
 h1, h2 {
     margin: 0;
     padding: 4px 8px;
-    background: #006;
-    color: #fff;
+    background: #ffaa00;
+    color: #000;
     font-size: 1.125rem;
 }
 h1 { margin: 0 -8px 8px; }
@@ -29,7 +29,7 @@ h1 { margin: 0 -8px 8px; }
         margin: 0;
     }
 }
-h3 { padding: 3px 6px; background: #ffc; font-size: 1rem; }
+h3 { padding: 3px 6px; background: #ffaa00; font-size: 1rem; }
 a { color: #00c; text-decoration: underline; }
 a:visited { color: #606; }
 nav { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; }
