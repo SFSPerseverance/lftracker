@@ -276,7 +276,7 @@ body[data-appearance="atc"] {
 }
 
 [data-appearance="atc"] .is-selected .atc-target {
-    --target-ink: #ffcc99;
+    --target-ink: #ffaa00;
 }
 
 .atc-leader {
@@ -351,8 +351,8 @@ body {
 .tracker-site-header h1 {
     margin: 0;
     padding: 4px 8px;
-    background: #006;
-    color: #fff;
+    background: #ffaa00;
+    color: #000;
     font-size: 1.125rem;
 }
 
@@ -395,8 +395,8 @@ body {
 #map-heading {
     margin: 0;
     padding: 4px 8px;
-    background: #006;
-    color: #ffffff;
+    background: #ffaa00;
+    color: #000;
     font-size: 1.125rem;
     font-weight: bold;
 }
@@ -437,11 +437,10 @@ body {
 .directory-content h2 {
     margin: 0;
     padding: 2px 6px;
-    background: #ffff99;
+    background: #ffaa00;
     font-size: 1rem;
 }
 
-#airport-directory-heading { background: #ccffff; }
 
 .directory-content :is(ul, p) { margin: 6px 0 12px; }
 .directory-content ul { padding-inline-start: 23px; }
@@ -509,8 +508,8 @@ body {
 
 .tracker-directory :is(#aircraft-callsign, #airport-name) {
     box-sizing: border-box;
-    background: #006;
-    color: #ffffff;
+    background: #ffaa00;
+    color: #000;
     font-size: 1.125rem;
     font-weight: bold;
     margin: -8px -8px 8px;
@@ -524,13 +523,13 @@ body {
     width: 36px;
     height: 34px;
     background: transparent;
-    color: #ffffff;
+    color: #000;
     border-radius: 0;
     font: 1.25rem "Times New Roman", Times, serif;
 }
 
 .tracker-directory :is(#aircraft-panel-close, #airport-panel-close):focus-visible {
-    outline: 1px dotted #ffffff;
+    outline: 1px dotted #000;
     outline-offset: -4px;
 }
 
@@ -605,12 +604,13 @@ body {
 }
 
 .is-selected .aircraft-silhouette path {
-    fill: #990000;
+    fill: #ffaa00;
+    stroke: #006;
 }
 
 .is-selected .aircraft-callsign-label {
-    fill: #fff;
-    stroke: #900;
+    fill: #ffaa00;
+    stroke: #006;
 }
 
 @media (max-width: 900px) {
@@ -658,7 +658,7 @@ body {
     background: #fff;
 }
 
-.dial-up-window strong { display: block; padding: 4px 8px; background: #006; color: #fff; }
+.dial-up-window strong { display: block; padding: 4px 8px; background: #ffaa00; color: #000; }
 .dial-up-window p { margin: 8px 0; }
 .dial-up-progress { height: 12px; border: 1px solid #999; }
 .dial-up-progress span { display: block; height: 100%; background: #006; animation: dial-up-progress 1.2s steps(6, end) both; }
@@ -718,8 +718,8 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #000066;
-    color: #fff;
+    background: #ffaa00;
+    color: #000;
 }
 
 .map-zoom-controls {
