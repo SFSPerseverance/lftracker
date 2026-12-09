@@ -6,6 +6,7 @@ const message = text => { status.textContent = text; };
 const make = (tag, text) => { const node = document.createElement(tag); if (text) node.textContent = text; return node; };
 const query = new URLSearchParams(location.search);
 const photoId = query.get('photo');
+const moderation = query.get('moderation') === '1' && !photoId;
 const ownAlbum = query.get('album') === 'own' && !photoId;
 const uploadForm = $('upload-form');
 const filters = $('filters');
@@ -18,6 +19,8 @@ if (uploadForm && (query.has('aircraft') || query.has('livery'))) {
 let catalog = [], user, page = 0, galleryVersion = 0;
 let relatedPhoto;
 let relatedVersion = 0;
+let canModerate = false;
+let reportPage = 0;
 
 async function api(path, init) {
     const response = await fetch('/api' + path, init);
@@ -135,6 +138,35 @@ function photoCard(photo) {
     return card;
 }
 
+function moderationDeleteButton(photo, afterDelete) {
+    const button = make('button', 'Delete photo');
+    button.type = 'button';
+    button.addEventListener('click', () => {
+        if (!window.confirm('Permanently delete this photo and its comments?')) return;
+        perform(button, async () => {
+            await api('/photos/' + encodeURIComponent(photo.id), { method: 'DELETE' });
+            afterDelete();
+        });
+    });
+    return button;
+}
+
+async function loadReports() {
+    const { reports, more } = await api('/moderation/reports?page=' + reportPage);
+    const gallery = $('report-gallery');
+    for (const { photo, reporter, reason, created } of reports) {
+        const card = photoCard(photo);
+        const details = make('p', 'Reported by ' + reporter + ' · ' + new Date(created * 1000).toLocaleDateString());
+        card.append(details, make('p', 'Reason: ' + reason), moderationDeleteButton(photo, () => location.reload()));
+        gallery.append(card);
+    }
+    if (!reportPage && !reports.length) gallery.append(make('p', 'No photos have been reported.'));
+    $('moderation-more').hidden = !more;
+    reportPage++;
+}
+
+$('moderation-more')?.addEventListener('click', event => perform(event.currentTarget, loadReports));
+
 async function loadGallery(reset = false) {
     const version = ++galleryVersion;
     if (reset) page = 0;
@@ -229,6 +261,7 @@ async function showPhoto() {
         }));
         content.append(vote);
     }
+    if (canModerate) content.append(moderationDeleteButton(photo, () => { location.href = '/'; }));
     $('comments').replaceChildren(...comments.map(comment => {
         const item = make('li');
         item.append(make('strong', comment.username), make('p', comment.body));
@@ -237,6 +270,9 @@ async function showPhoto() {
     $('photo-detail').hidden = false;
     $('browse').hidden = true;
     $('comment-form').hidden = !user;
+    $('report-photo').hidden = !user;
+    $('report-signin').hidden = Boolean(user);
+    $('report-signin').querySelector('a').href = '/auth/login?next=' + encodeURIComponent(photo.id);
     if (relatedPhoto?.id !== photo.id) {
         relatedPhoto = photo;
         loadRelatedPhotos('feed');
@@ -332,6 +368,21 @@ $('comment-form')?.addEventListener('submit', event => {
         await showPhoto();
     });
 });
+$('report-form')?.addEventListener('submit', event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    perform(form.querySelector('button'), async () => {
+        const feedback = $('report-status');
+        feedback.textContent = '';
+        try {
+            await post('/photos/' + encodeURIComponent(photoId) + '/report', { reason: form.elements.reason.value });
+            feedback.textContent = 'Report submitted.';
+            form.reset();
+        } catch (error) {
+            feedback.textContent = error.message;
+        }
+    });
+});
 $('sign-out')?.addEventListener('click', event => perform(event.currentTarget, async () => {
     await post('/logout');
     location.href = '/';
@@ -342,6 +393,8 @@ $('sign-out')?.addEventListener('click', event => perform(event.currentTarget, a
         const [models, session] = await Promise.all([api('/catalog'), api('/me')]);
         catalog = models.catalog;
         user = session.user;
+        canModerate = session.canModerate;
+        $('moderation-link').hidden = !canModerate;
         if (session.canViewGameRating) showGameRatingCalculator();
         if (user) {
             $('account').textContent = 'Signed in as ' + user.username;
@@ -353,6 +406,13 @@ $('sign-out')?.addEventListener('click', event => perform(event.currentTarget, a
             $('upload-signin').hidden = Boolean(user);
             uploadForm.hidden = !user;
             initializeUploadSelections();
+        } else if (moderation) {
+            $('browse').hidden = true;
+            if (canModerate) {
+                $('moderation').hidden = false;
+                $('moderation-link').setAttribute('aria-current', 'page');
+                await loadReports();
+            } else message(user ? 'Only the site owner can view reports.' : 'Sign in with ROBLOX to continue.');
         } else if (ownAlbum) {
             $('browse').hidden = true;
             $('own-album').hidden = false;
