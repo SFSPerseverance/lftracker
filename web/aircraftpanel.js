@@ -1,3 +1,5 @@
+import { uploadLiveryLabel } from '../photo-community/site/livery-labels.mjs?v=2';
+
 // Aircraft Details Panel
 // Shows a sliding panel from the left when an aircraft is clicked
 
@@ -245,12 +247,18 @@ function formatFlightPosition(aircraft) {
   return `${latitude}° ${world.z < 0 ? 'S' : 'N'}, ${longitude}° ${world.x > 0 ? 'W' : 'E'}`;
 }
 
+function flightLiveryLabel(aircraft, model) {
+  const record = getGameLiveryRecord(aircraft, model);
+  if (record) return uploadLiveryLabel(record);
+  return getGameOperator(aircraft, model) || '';
+}
+
 window.refreshFlightTelemetry = function (aircraft) {
   const panel = document.getElementById('aircraft-panel');
   if (!panel) return;
   const model = getGameAircraft(aircraft);
   const icao = aircraft.icao || model?.icao;
-  const livery = getGameLivery(aircraft, model);
+  const livery = flightLiveryLabel(aircraft, model);
   const baseCallsign = (aircraft.callsign || '').split('-')[0].toUpperCase();
   // LFTrackerService already sends speed in knots and altitude in meters.
   const speed = Number.isFinite(aircraft.speed) ? formatFlightNumber(aircraft.speed) + ' kts' : '';
@@ -386,7 +394,6 @@ window.showAircraftDetails = async function (aircraft) {
 
   const model = getGameAircraft(aircraft);
   const icao = aircraft.icao || model?.icao;
-  const livery = String(aircraft.livery || aircraft.airline || 'GENERIC').toUpperCase();
   await Promise.all([
     (async () => {
       const username = aircraft.pilot ? await getRobloxUsername(aircraft.pilot) : null;
@@ -407,7 +414,7 @@ window.showAircraftDetails = async function (aircraft) {
         else imageContainer.textContent = 'No image available';
         return;
       }
-      showAircraftPhotos(photos, aircraft, imageContainer, gallery, icao + ' · ' + (getGameLivery(aircraft, model) || livery), uploadLink);
+      showAircraftPhotos(photos, aircraft, imageContainer, gallery, [icao, flightLiveryLabel(aircraft, model)].filter(Boolean).join(' · '), uploadLink);
     })()
   ]);
 };

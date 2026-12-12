@@ -104,7 +104,7 @@ function initializeMap() {
     enableMapNavigation();
     enableMapButtons();
     if (window.matchMedia('(max-width: 640px)').matches) {
-        document.querySelector('.directory').open = false;
+        document.querySelector('.directory > details').open = false;
     }
     new ResizeObserver(onResize).observe(container);
     initializeAircraftTracking();
@@ -567,13 +567,47 @@ function advanceAircraft(entry, now) {
     entry.state.heading = entry.target.heading + entry.headingCorrection * remaining;
 }
 
-function trailBand(altitude) {
-    if (!Number.isFinite(altitude)) return 'unknown';
-    const feet = altitude / 0.3048;
-    if (feet < 5000) return 'low';
-    if (feet < 15000) return 'mid';
-    if (feet < 25000) return 'high';
-    return 'upper';
+const trailColors = [[102, 204, 255], [102, 255, 153], [255, 204, 102], [255, 153, 204]];
+let trailGradientId = 0;
+
+function trailColor(altitude) {
+    if (!Number.isFinite(altitude)) return '#cccccc';
+    const position = clamp(altitude / 0.3048 / 10000, 0, trailColors.length - 1);
+    const index = Math.min(Math.floor(position), trailColors.length - 2);
+    const channels = trailColors[index].map((channel, i) =>
+        Math.round(channel + (trailColors[index + 1][i] - channel) * (position - index)));
+    return 'rgb(' + channels.join(', ') + ')';
+}
+
+function createTrailSegment(from, to) {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const line = document.createElementNS(svgNS, 'line');
+    const coordinates = { x1: from.x, y1: from.z, x2: to.x, y2: to.z };
+    for (const [name, value] of Object.entries(coordinates)) line.setAttribute(name, value);
+
+    const startColor = trailColor(from.altitude);
+    const endColor = trailColor(to.altitude);
+    if (startColor === endColor) {
+        line.setAttribute('stroke', startColor);
+        return line;
+    }
+
+    const gradient = document.createElementNS(svgNS, 'linearGradient');
+    gradient.id = 'trail-gradient-' + ++trailGradientId;
+    gradient.setAttribute('gradientUnits', 'userSpaceOnUse');
+    for (const [name, value] of Object.entries(coordinates)) gradient.setAttribute(name, value);
+    for (const [offset, color] of [['0%', startColor], ['100%', endColor]]) {
+        const stop = document.createElementNS(svgNS, 'stop');
+        stop.setAttribute('offset', offset);
+        stop.setAttribute('stop-color', color);
+        gradient.append(stop);
+    }
+    const defs = document.createElementNS(svgNS, 'defs');
+    const segment = document.createElementNS(svgNS, 'g');
+    defs.append(gradient);
+    line.setAttribute('stroke', 'url(#' + gradient.id + ')');
+    segment.append(defs, line);
+    return segment;
 }
 
 function updateTrailEndpoint(entry) {
@@ -612,16 +646,13 @@ function showSavedFlightTrail(aircraft) {
 function renderSavedFlightTrail(entry, reports) {
     const firstLive = entry.history.nextElementSibling;
     const startTime = Number(firstLive?.dataset.startTime ?? entry.target.timestamp);
-    const paths = new Map();
+    const segments = document.createDocumentFragment();
     let previous;
 
     const add = (point) => {
         if (previous && point.time > previous.time && point.time - previous.time <= 30 &&
             Math.hypot(previous.x - point.x, previous.z - point.z) >= 0.01) {
-            const band = trailBand(point.altitude);
-            const commands = paths.get(band) || [];
-            commands.push(`M${previous.x.toFixed(2)},${previous.z.toFixed(2)}L${point.x.toFixed(2)},${point.z.toFixed(2)}`);
-            paths.set(band, commands);
+            segments.append(createTrailSegment(previous, point));
         }
         previous = point;
     };
@@ -634,33 +665,18 @@ function renderSavedFlightTrail(entry, reports) {
         add({ time, altitude, x: point.sx, z: point.sy });
     }
 
-    if (Number.isFinite(startTime) && firstLive) {
-        add({
-            time: startTime, altitude: entry.target.altitude,
-            x: Number(firstLive.getAttribute('x1')), z: Number(firstLive.getAttribute('y1'))
-        });
-    }
-
-    const tracks = [...paths].map(([band, commands]) => {
-        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        path.setAttribute('class', 'flight-trail-' + band);
-        path.setAttribute('d', commands.join(' '));
-        return path;
-    });
-    entry.history.replaceChildren(...tracks);
+    const firstPoint = firstLive?.startPoint || entry.target;
+    if (Number.isFinite(startTime)) add({ ...firstPoint, time: startTime });
+    entry.history.replaceChildren(segments);
 }
 
 function recordFlightSegment(entry, target) {
     if (Math.hypot(target.x - entry.target.x, target.z - entry.target.z) < 0.01) return;
 
-    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    line.setAttribute('class', 'flight-trail-' + trailBand(target.altitude));
-    line.setAttribute('x1', entry.target.x);
-    line.setAttribute('y1', entry.target.z);
-    line.setAttribute('x2', target.x);
-    line.setAttribute('y2', target.z);
-    line.dataset.startTime = entry.target.timestamp;
-    entry.trail.insertBefore(line, entry.liveTrail);
+    const segment = createTrailSegment(entry.target, target);
+    segment.dataset.startTime = entry.target.timestamp;
+    segment.startPoint = entry.target;
+    entry.trail.insertBefore(segment, entry.liveTrail);
     if (entry.trail.childElementCount > MAX_TRAIL_SEGMENTS + 2) entry.history.nextElementSibling.remove();
 }
 
@@ -703,7 +719,7 @@ function startFlightSegment(entry, target, now) {
     entry.predictionLimit = clamp(cadence * 3, 3500, 10000);
     entry.startedAt = now;
     entry.target = target;
-    entry.liveTrail.setAttribute('class', 'flight-trail-' + trailBand(target.altitude));
+    entry.liveTrail.setAttribute('stroke', trailColor(target.altitude));
     advanceAircraft(entry, now);
     updateTrailEndpoint(entry);
     return true;
@@ -771,7 +787,7 @@ function upsertSVGPlane(aircraft) {
         const history = document.createElementNS(svgNS, 'g');
         trail.append(history);
         const liveTrail = document.createElementNS(svgNS, 'line');
-        liveTrail.setAttribute('class', 'flight-trail-' + trailBand(target.altitude));
+        liveTrail.setAttribute('stroke', trailColor(target.altitude));
         trail.append(liveTrail);
         flightTrailLayer.append(trail);
         svgEl.append(g);

@@ -31,3 +31,36 @@ export function liveryFilterLabels(livery) {
     const operator = livery.operator || liveryLabel(livery).split(' · ')[0];
     return operator.split(/\s+[x×]\s+/i).map(name => name.trim()).filter(Boolean);
 }
+
+const uploadOperatorPrefixes = {
+    'America West Airlines': 'America West',
+    'Braniff International': 'ZBraniff',
+    'British Airways': 'British',
+    'Piedmont Airlines': 'Piedmont',
+    'Southwest Airlines': 'Southwest',
+    'Trans World Airlines': 'TWA',
+    'UPS Airlines': 'UPS'
+};
+
+export function uploadLiveryLabel(livery) {
+    const label = liveryLabel(livery);
+    const operator = livery.operator;
+    if (!operator) return label;
+
+    const name = livery.name.trim();
+    const compactOperator = operator.replace(/\s/g, '').toLowerCase();
+    if (name.replace(/\s/g, '').toLowerCase() === compactOperator) return operator;
+
+    const variantInParentheses = name.match(/\(([^()]+)\)$/)?.[1];
+    const prefixes = [operator, uploadOperatorPrefixes[operator]].filter(Boolean);
+    const prefixPattern = prefixes.map(prefix =>
+        prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*')
+    ).join('|');
+    const matchedPrefix = name.match(new RegExp('^(?:' + prefixPattern + ')[\\s_-]*', 'i'))?.[0];
+    const suffix = matchedPrefix && name.slice(matchedPrefix.length).trim();
+    const variant = variantInParentheses || (label.startsWith(operator + ' · ') ? label.slice(operator.length + 3) : suffix);
+    if (!variant) return label;
+
+    const readable = variant.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^(?:v(?:ariation)?\s*)?(\d+)$/i, 'Variant $1');
+    return operator + ' (' + readable[0].toUpperCase() + readable.slice(1) + ')';
+}

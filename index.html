@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2" />
   <meta name="apple-mobile-web-app-title" content="LFTracker" />
   <link rel="manifest" href="./site.webmanifest?v=2" />
-  <link rel="stylesheet" href="web/appearance.css?v=10" />
+  <link rel="stylesheet" href="web/appearance.css?v=11" />
   <link rel="icon" type="image/x-icon" href="./favicon.ico?v=2">
   <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png?v=2">
 </head>
@@ -44,8 +44,9 @@
     </nav>
   </header>
   <main class="tracker-directory">
-    <details class="directory" open>
-      <summary>Flight directory</summary>
+    <aside class="directory" aria-label="Flight and airport lists">
+    <details open>
+      <summary>Active Flights</summary>
       <div class="directory-content">
         <h2 id="aircraft-directory-heading">Aircraft</h2>
         <details class="aircraft-filters">
@@ -66,10 +67,15 @@
         <p id="directory-empty">No aircraft to display.</p>
         <ul id="aircraft-directory" aria-labelledby="aircraft-directory-heading"></ul>
         <p id="photo-library-entry" hidden><a href="photos/">Photo library</a></p>
-        <h2 id="airport-directory-heading">Airports</h2>
+      </div>
+    </details>
+    <details class="airport-list">
+      <summary id="airport-directory-heading">Airports</summary>
+      <div class="directory-content">
         <ul id="airport-directory" aria-labelledby="airport-directory-heading"></ul>
       </div>
     </details>
+    </aside>
     <div class="map-frame">
       <header class="map-heading-row">
         <h2 id="map-heading">Flight map</h2>
@@ -206,10 +212,10 @@
   <script src="web/game-data.js"></script>
   <script src="web/airport-panel.js"></script>
   <script src="web/atc-display.js"></script>
-  <script src="web/script.js?v=7"></script>
+  <script src="web/script.js?v=8"></script>
   <script src="photo-community/site/dither.js?v=11"></script>
   <script src="web/photo-community-config.js?v=2"></script>
-  <script src="web/aircraftpanel.js?v=4"></script>
+  <script type="module" src="web/aircraftpanel.js?v=5"></script>
 </body>
 
 </html>

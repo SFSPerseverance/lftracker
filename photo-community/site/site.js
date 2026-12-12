@@ -1,4 +1,4 @@
-import { liveryLabel, liveryFilterLabels } from './livery-labels.mjs';
+import { liveryLabel, liveryFilterLabels, uploadLiveryLabel } from './livery-labels.mjs?v=2';
 
 const $ = id => document.getElementById(id);
 const status = $('status');
@@ -48,7 +48,7 @@ function modelSelections(id, blank) {
 
 function refreshLiveries(aircraftId, liveryId, blank) {
     const model = catalog.find(item => item.key === $(aircraftId).value);
-    optionList($(liveryId), (model?.liveries || []).map(livery => [livery.name, liveryLabel(livery)]), blank);
+    optionList($(liveryId), (model?.liveries || []).map(livery => [livery.name, uploadLiveryLabel(livery)]), blank);
     return model;
 }
 
