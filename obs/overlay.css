@@ -1,0 +1,70 @@
+:root {
+  font-family: "Times New Roman", Times, serif;
+  color: #000;
+}
+
+body {
+  margin: 0;
+  background: transparent;
+}
+
+body.setup { background: #ccc; padding: 8px; }
+
+main {
+  box-sizing: border-box;
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 8px;
+  border: 1px solid #999;
+  background: #fff;
+}
+
+h1 {
+  font-size: 1.125rem;
+  margin: -8px -8px 12px;
+  padding: 4px 8px;
+  background: #ffaa00;
+}
+
+form, section { margin-bottom: 12px; }
+
+label { display: block; margin-bottom: 8px; }
+
+input, button { font: inherit; }
+
+input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+button { cursor: pointer; }
+
+.airport-banner {
+  display: grid;
+  grid-template-rows: 34px minmax(0, 1fr);
+  box-sizing: border-box;
+  width: 33.333333%;
+  height: 100px;
+  margin: 0 auto;
+  border: 1px solid #999;
+  background: #fff;
+  text-align: center;
+  font-weight: bold;
+}
+
+.airport-code {
+  display: grid;
+  place-items: center;
+  background: #ffaa00;
+  font-size: 24px;
+}
+
+.airport-name {
+  align-self: center;
+  padding: 2px 6px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: clamp(14px, 2.2vw, 36px);
+  line-height: 1;
+}

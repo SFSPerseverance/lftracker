@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LegacyFlight OBS Overlay</title>
+  <link rel="icon" href="../favicon-16.png">
+  <link rel="stylesheet" href="overlay.css">
+  <script src="overlay.js" defer></script>
+</head>
+<body>
+  <template id="setup">
+    <main>
+      <h1>LegacyFlight OBS Overlay</h1>
+      <form>
+        <label>Airport ICAO <input name="icao" required maxlength="4" pattern="[A-Za-z0-9]{4}" placeholder="CYTC"></label>
+        <label>Airport name <input name="airport" required maxlength="100" placeholder="Toronto Island"></label>
+        <button type="submit">Generate overlay URL</button>
+      </form>
+      <section id="result" hidden>
+        <label>OBS browser source URL <input id="overlay-url" readonly></label>
+        <button id="copy" type="button">Copy URL</button>
+        <a id="preview" target="_blank" rel="noopener">Open overlay preview</a>
+        <p id="copy-status" role="status"></p>
+        <p>In OBS, add a Browser source with this URL. Set its width to the canvas width and its height to 100. Place the source at the canvas’s top-left corner.</p>
+      </section>
+      <a href="../">Back to the flight tracker</a>
+    </main>
+  </template>
+  <template id="overlay">
+    <header class="airport-banner">
+      <div class="airport-code"></div>
+      <div class="airport-name"></div>
+    </header>
+  </template>
+</body>
+</html>
