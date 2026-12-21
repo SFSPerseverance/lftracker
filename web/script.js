@@ -64,10 +64,10 @@ const aircraftIcons = {
 
 const iconFiles = {
     mig21: 'icons/mig21.svg',
-    falcon20: 'icons/falcon20.svg',
-    falcon50: 'icons/falcon50.svg',
-    md220: 'icons/md220.svg',
-    fighter: 'icons/a10.svg',
+    falcon20: 'icons/falcon20.svg?v=2',
+    falcon50: 'icons/falcon50.svg?v=2',
+    md220: 'icons/md220.svg?v=2',
+    fighter: 'icons/a10.svg?v=2',
     narrowbody: 'icons/narrowbody.svg',
     narrowbody_tailengine: 'icons/narrowbody.svg',
     threeengine: 'icons/threeengine.svg',
