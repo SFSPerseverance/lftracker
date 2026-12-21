@@ -48,17 +48,25 @@ let snapshotPending = false;
 let snapshotTimer;
 
 const aircraftIcons = {
-    fighter: ['A10', 'MG21', 'MG37'],
+    mig21: ['MG21', 'MIG21', 'MIG-21'],
+    falcon20: ['FA20', 'FA2F'],
+    falcon50: ['FA50'],
+    md220: ['MD19', 'MD220', 'MD-220'],
+    fighter: ['A10', 'MG37'],
     narrowbody: ['B73'],
     narrowbody_tailengine: ['BA11'],
     sevenfiveseven: ['B75'],
-    fourengine: ['B74', 'MD19'],
-    threeengine: ['L101', 'FA50'],
+    fourengine: ['B74'],
+    threeengine: ['L101'],
     singleprop: ['TBM7'],
-    businessjet: ['CL60', 'FA20', 'FA2F'],
+    businessjet: ['CL60'],
 };
 
 const iconFiles = {
+    mig21: 'icons/mig21.svg',
+    falcon20: 'icons/falcon20.svg',
+    falcon50: 'icons/falcon50.svg',
+    md220: 'icons/md220.svg',
     fighter: 'icons/a10.svg',
     narrowbody: 'icons/narrowbody.svg',
     narrowbody_tailengine: 'icons/narrowbody.svg',
