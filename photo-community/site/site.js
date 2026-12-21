@@ -1,4 +1,4 @@
-import { liveryLabel, liveryFilterLabels, uploadLiveryLabel } from './livery-labels.mjs?v=2';
+import { liveryLabel, liveryFilterLabels, uploadLiveryLabel } from './livery-labels.mjs?v=3';
 
 const $ = id => document.getElementById(id);
 const status = $('status');

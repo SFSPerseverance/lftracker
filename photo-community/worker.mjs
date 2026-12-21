@@ -1,4 +1,5 @@
-import { catalog, validateConfiguration } from './catalog.mjs';
+import { validateConfiguration } from './catalog.mjs';
+import { getLiveryCatalog } from './public-liveries.mjs';
 import { liveryFilterLabels } from './site/livery-labels.mjs';
 import { purgeFlightHistory, readFlightHistory } from './flight-history.mjs';
 
@@ -186,16 +187,6 @@ async function listPhotoReports(db, page) {
         more: results.length > 25
     });
 }
-const liveryGroups = new Map();
-for (const model of catalog) {
-    for (const livery of model.liveries) {
-        for (const label of new Set(liveryFilterLabels(livery).map(name => name.toLowerCase()))) {
-            if (!liveryGroups.has(label)) liveryGroups.set(label, []);
-            liveryGroups.get(label).push([model.key, livery.name]);
-        }
-    }
-}
-
 async function listPhotos(db, url, headers, ownerId) {
     const aircraft = url.searchParams.get('aircraft');
     const livery = url.searchParams.get('livery');
@@ -210,7 +201,10 @@ async function listPhotos(db, url, headers, ownerId) {
     if (livery) { clauses.push('p.livery = ?'); values.push(livery); }
     if (exclude && !top) { clauses.push('p.id <> ?'); values.push(exclude); }
     if (groups.length && !top) {
-        const variants = groups.flatMap(group => liveryGroups.get(group.toLowerCase()) || []);
+        const selected = new Set(groups.map(group => group.toLowerCase()));
+        const variants = (await getLiveryCatalog()).flatMap(model => model.liveries
+            .filter(livery => liveryFilterLabels(livery).some(label => selected.has(label.toLowerCase())))
+            .map(livery => [model.key, livery.name]));
         if (!variants.length) return json({ photos: [], more: false }, 200, headers);
         clauses.push("(p.aircraft, p.livery) IN (SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?))");
         values.push(JSON.stringify(variants));
@@ -239,7 +233,7 @@ async function createPhoto(request, env, user) {
     try { options = JSON.parse(String(form.get('options') || '{}')); }
     catch { throw new RequestError(400, 'Invalid aircraft configuration.'); }
     const aircraft = String(form.get('aircraft') || ''), livery = String(form.get('livery') || '');
-    const configuration = validateConfiguration(aircraft, livery, options);
+    const configuration = validateConfiguration(aircraft, livery, options, await getLiveryCatalog());
     if (!configuration) throw new RequestError(400, 'Choose a valid aircraft, livery and compatible options.');
     const content = await file.arrayBuffer();
     const contentType = supportedImageType(new Uint8Array(content));
@@ -285,7 +279,9 @@ export default {
                 const headers = trackerCors(request, env);
                 return points ? json({ points }, 200, headers) : json({ error: 'Invalid aircraft or server.' }, 400, headers);
             }
-            if (request.method === 'GET' && pathname === '/api/catalog') return json({ catalog });
+            if (request.method === 'GET' && pathname === '/api/catalog') {
+                return json({ catalog: await getLiveryCatalog() }, 200, trackerCors(request, env));
+            }
             if (request.method === 'GET' && pathname === '/api/photos') return await listPhotos(env.DB, url, trackerCors(request, env));
             if (!['GET', 'POST', 'DELETE'].includes(request.method)) throw new RequestError(405, 'Method not allowed.');
             if (request.method !== 'GET' && request.headers.get('Origin') !== url.origin) throw new RequestError(403, 'Invalid request origin.');

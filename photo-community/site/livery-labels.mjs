@@ -14,6 +14,7 @@ const liveryLabels = {
 };
 
 export function liveryLabel(livery) {
+    if (livery?.displayName) return livery.displayName;
     const name = livery?.name || '';
     const color = name.match(/dark\s*blue|dark\s*green|dark\s*orange|light\s*blue|light\s*green|light\s*yellow|pale\s*orange|yellow\s*green(?:ish)?|emerald|gold|gr[ae]y|green|orange|blue|red|yellow|white|black/i)?.[0];
     const shade = color && color.replace(/(dark|light|pale|yellow)\s*(?=blue|green|orange|yellow)/i, '$1 ').toLowerCase();
@@ -43,6 +44,7 @@ const uploadOperatorPrefixes = {
 };
 
 export function uploadLiveryLabel(livery) {
+    if (livery.displayName) return livery.displayName;
     const label = liveryLabel(livery);
     const operator = livery.operator;
     if (!operator) return label;

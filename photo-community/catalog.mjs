@@ -31,8 +31,8 @@ export const catalog = [
     {"key":"TBM700","name":"TBM 700","icao":"TBM7","options":{},"selectableAddons":[],"liveries":[{"name":"Generic"},{"name":"1 Gold","callsign":"ALPHA MEMBER"},{"name":"2-PLAY"},{"name":"D-FAYX"},{"name":"FACTORY"},{"name":"N275LH"},{"name":"N700CS"},{"name":"N781TM"},{"name":"N997JM"}]}
 ];
 
-export function validateConfiguration(key, liveryName, submitted) {
-    const aircraft = catalog.find(item => item.key === key);
+export function validateConfiguration(key, liveryName, submitted, models = catalog) {
+    const aircraft = models.find(item => item.key === key);
     const livery = aircraft?.liveries.find(item => item.name === liveryName);
     if (!livery || !submitted || typeof submitted !== 'object' || Array.isArray(submitted)) return null;
     const configured = Object.entries(aircraft.options || {});

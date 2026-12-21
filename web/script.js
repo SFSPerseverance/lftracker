@@ -455,10 +455,8 @@ function getAircraftServerId(aircraft) {
 }
 
 function getAircraftFilterAirline(aircraft, model) {
-    const callsign = String(aircraft.callsign || '').split('-')[0].trim().toUpperCase();
-    const fallback = typeof callsignToAirline === 'undefined' ? '' : callsignToAirline[callsign];
     const reported = String(aircraft.airline || '').trim();
-    return getGameOperator(aircraft, model) || fallback || (/^no data$/i.test(reported) ? '' : reported);
+    return getGameOperator(aircraft, model) || (/^no data$/i.test(reported) ? '' : reported);
 }
 
 function updateAircraftVisibility(entry) {
