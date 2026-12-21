@@ -20,8 +20,7 @@ function validateAircraft(report) {
     if (!report || typeof report !== 'object') return null;
     const { id, serverId, latitude, longitude, heading } = report;
     if (typeof id !== 'string' || typeof serverId !== 'string' || !keyPattern.test(id) || !keyPattern.test(serverId) ||
-        !Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
-        !Number.isFinite(longitude) || Math.abs(longitude) > 180 ||
+        !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
         !Number.isFinite(heading) || heading < 0 || heading > 360) return null;
     const aircraft = { id, serverId, latitude, longitude, heading };
     for (const field of stringFields) {
@@ -69,9 +68,19 @@ export default {
             try { reports = JSON.parse(new TextDecoder().decode(body)); }
             catch { return json({ ok: false, error: 'invalid_aircraft_data' }, 400); }
             if (!Array.isArray(reports) || reports.length > 256) return json({ ok: false, error: 'invalid_aircraft_data' }, 400);
-            const aircraft = reports.map(validateAircraft);
-            if (aircraft.some(report => report === null)) return json({ ok: false, error: 'invalid_aircraft_data' }, 400);
-            return json(await stub.update(aircraft));
+            const aircraft = reports.map(validateAircraft).filter(Boolean);
+            const rejected = reports.length - aircraft.length;
+            if (rejected) {
+                const serverIds = new Set(reports.map(report => report?.serverId)
+                    .filter(id => typeof id === 'string' && keyPattern.test(id)));
+                console.warn('Invalid aircraft reports skipped', {
+                    rejected,
+                    accepted: aircraft.length,
+                    servers: [...serverIds].map(id => id.slice(-6))
+                });
+                if (!aircraft.length) return json({ ok: false, error: 'invalid_aircraft_data', rejected }, 400);
+            }
+            return json({ ...await stub.update(aircraft), rejected });
         }
         if (request.method === 'GET' && pathname === '/api/aircraft') return json(await stub.snapshot(), 200, request);
         if (request.method === 'GET' && pathname === '/ws/aircraft') {

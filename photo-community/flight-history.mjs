@@ -8,8 +8,7 @@ export function appendFlightReports(tracks, reports, now = Date.now() / 1000) {
         const { id, serverId, latitude, longitude, altitude, timestamp } = aircraft;
         if (typeof id !== 'string' || typeof serverId !== 'string' ||
             !validKey(id) || !validKey(serverId) ||
-            !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
-            Math.abs(latitude) > 90 || Math.abs(longitude) > 180) continue;
+            !Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
         const time = Math.round(Number.isFinite(timestamp) ? timestamp : now);
         if (Math.abs(time - now) > 90) continue;
         const key = serverId + '/' + id;
