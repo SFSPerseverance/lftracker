@@ -574,6 +574,10 @@ async function getPathFromSVG(url) {
     return path ? { d: path.getAttribute('d'), transform: path.getAttribute('transform') } : null;
 }
 
+// Telemetry's synthetic position grid advances about one map unit per 1.64 metres.
+const METRES_PER_TRACKER_UNIT = 1.64;
+const INITIAL_MOTION_PREDICTION_MS = 6000;
+
 function svgVelocity(velocity, heading) {
     let { x, z } = velocity ?? {};
     if (Number.isFinite(velocity)) {
@@ -582,10 +586,10 @@ function svgVelocity(velocity, heading) {
         z = velocity * Math.cos(radians);
     }
     if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
-    const studsPerMillisecond = 1 / (0.28 * 1000);
+    const unitsPerMillisecond = 1 / (METRES_PER_TRACKER_UNIT * 1000);
     const origin = gameWorldToSvg(0, 0);
     const next = gameWorldToSvg(x, z);
-    return { x: (next.sx - origin.sx) * studsPerMillisecond, z: (next.sy - origin.sy) * studsPerMillisecond };
+    return { x: (next.sx - origin.sx) * unitsPerMillisecond, z: (next.sy - origin.sy) * unitsPerMillisecond };
 }
 
 // Predict between reports and fade out the correction from the last marker position.
@@ -716,6 +720,7 @@ function startFlightSegment(entry, target, now) {
     const arrivalInterval = now - entry.startedAt;
     const sourceInterval = (target.timestamp - previous.timestamp) * 1000;
     if (Number.isFinite(sourceInterval) && sourceInterval < 0) return false;
+    if (sourceInterval === 0) return true;
 
     const dx = target.x - previous.x;
     const dz = target.z - previous.z;
@@ -838,7 +843,7 @@ function upsertSVGPlane(aircraft) {
             correction: { x: 0, z: 0 },
             headingCorrection: 0,
             correctionDuration: 100,
-            predictionLimit: target.velocity || target.headingRate ? 3500 : 0,
+            predictionLimit: target.velocity || target.headingRate ? INITIAL_MOTION_PREDICTION_MS : 0,
             raw: aircraft
         };
         aircraftMarkers.set(id, entry);
