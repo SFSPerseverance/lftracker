@@ -30,6 +30,21 @@ function validateAircraft(report) {
     for (const field of numberFields) {
         if (Number.isFinite(report[field])) aircraft[field] = report[field];
     }
+    for (const field of ['velocity', 'angularVelocity']) {
+        const value = report[field];
+        if (Number.isFinite(value)) {
+            aircraft[field] = value;
+        } else if (value && typeof value === 'object') {
+            const x = value.x ?? value.X ?? value[0];
+            const y = value.y ?? value.Y ?? value[1];
+            const z = value.z ?? value.Z ?? value[2];
+            if (field === 'velocity' && Number.isFinite(x) && Number.isFinite(z)) {
+                aircraft.velocity = { x, z, ...(Number.isFinite(y) ? { y } : {}) };
+            } else if (field === 'angularVelocity' && Number.isFinite(y)) {
+                aircraft.angularVelocity = { y };
+            }
+        }
+    }
     return aircraft;
 }
 

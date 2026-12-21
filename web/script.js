@@ -468,6 +468,9 @@ function addOrUpdateAircraftInStore(incoming) {
     const existing = window.aircraftMap.get(id) || {};
     // merge with incoming (incoming wins)
     const merged = Object.assign({}, existing, incoming, { id });
+    // Motion applies to this report only. Older senders can omit either field.
+    merged.velocity = incoming.velocity;
+    merged.angularVelocity = incoming.angularVelocity;
     // Ensure numeric fields are numbers if strings arrive (optional safety)
     if (merged.latitude != null) merged.latitude = Number(merged.latitude);
     if (merged.longitude != null) merged.longitude = Number(merged.longitude);
@@ -557,14 +560,28 @@ async function getPathFromSVG(url) {
     return path ? { d: path.getAttribute('d'), transform: path.getAttribute('transform') } : null;
 }
 
-// Predict from the last two reports and fade the position correction in.
+function svgVelocity(velocity, heading) {
+    let { x, z } = velocity ?? {};
+    if (Number.isFinite(velocity)) {
+        const radians = heading * Math.PI / 180;
+        x = velocity * Math.sin(radians);
+        z = velocity * Math.cos(radians);
+    }
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
+    const studsPerMillisecond = 1 / (0.28 * 1000);
+    const origin = gameWorldToSvg(0, 0);
+    const next = gameWorldToSvg(x, z);
+    return { x: (next.sx - origin.sx) * studsPerMillisecond, z: (next.sy - origin.sy) * studsPerMillisecond };
+}
+
+// Predict between reports and fade out the correction from the last marker position.
 function advanceAircraft(entry, now) {
     const elapsed = Math.max(0, now - entry.startedAt);
     const prediction = Math.min(elapsed, entry.predictionLimit);
     const remaining = Math.exp(-elapsed / entry.correctionDuration);
     entry.state.x = entry.target.x + entry.velocity.x * prediction + entry.correction.x * remaining;
     entry.state.z = entry.target.z + entry.velocity.z * prediction + entry.correction.z * remaining;
-    entry.state.heading = entry.target.heading + entry.headingCorrection * remaining;
+    entry.state.heading = entry.target.heading + entry.target.headingRate * prediction + entry.headingCorrection * remaining;
 }
 
 const trailColors = [[102, 204, 255], [102, 255, 153], [255, 204, 102], [255, 153, 204]];
@@ -691,7 +708,9 @@ function startFlightSegment(entry, target, now) {
     const hasMotion = entry.velocity.x !== 0 || entry.velocity.z !== 0;
     const reportedStop = Number.isFinite(target.speed) && target.speed < 3;
     // A repeated point should not zero the velocity while the last estimate is still valid.
-    if (Math.hypot(dx, dz) < 0.01 && hasMotion && !reportedStop && arrivalInterval < entry.predictionLimit) {
+    if (!target.velocity && !previous.velocity && !target.headingRate && !previous.headingRate &&
+        target.heading === previous.heading && Math.hypot(dx, dz) < 0.01 &&
+        hasMotion && !reportedStop && arrivalInterval < entry.predictionLimit) {
         return true;
     }
 
@@ -701,9 +720,9 @@ function startFlightSegment(entry, target, now) {
     if (uninterrupted) recordFlightSegment(entry, target);
 
     const cadence = clamp(interval, 150, 5000);
-    entry.velocity = uninterrupted
+    entry.velocity = target.velocity ?? (uninterrupted
         ? { x: dx / cadence, z: dz / cadence }
-        : { x: 0, z: 0 };
+        : { x: 0, z: 0 });
     entry.correction = uninterrupted
         ? { x: entry.state.x - target.x, z: entry.state.z - target.z }
         : { x: 0, z: 0 };
@@ -734,10 +753,14 @@ function upsertSVGPlane(aircraft) {
     const position = gameWorldToSvg(world.x, world.z);
     const now = performance.now();
     let entry = aircraftMarkers.get(id);
+    const heading = Number.isFinite(aircraft.heading) ? aircraft.heading : (entry?.target.heading ?? 0);
+    const yaw = aircraft.angularVelocity?.y ?? aircraft.angularVelocity;
     const target = {
         x: position.sx,
         z: position.sy,
-        heading: Number.isFinite(aircraft.heading) ? aircraft.heading : (entry?.target.heading ?? 0),
+        heading,
+        velocity: svgVelocity(aircraft.velocity, heading),
+        headingRate: Number.isFinite(yaw) ? yaw * (180 / Math.PI / 1000) : 0,
         altitude: aircraft.altitude,
         speed: aircraft.speed,
         timestamp: aircraft.timestamp
@@ -797,11 +820,11 @@ function upsertSVGPlane(aircraft) {
             state: { ...target },
             target,
             startedAt: now,
-            velocity: { x: 0, z: 0 },
+            velocity: target.velocity ?? { x: 0, z: 0 },
             correction: { x: 0, z: 0 },
             headingCorrection: 0,
             correctionDuration: 100,
-            predictionLimit: 0,
+            predictionLimit: target.velocity || target.headingRate ? 3500 : 0,
             raw: aircraft
         };
         aircraftMarkers.set(id, entry);
