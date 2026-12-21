@@ -54,25 +54,25 @@ const aircraftIcons = {
     md220: ['MD19', 'MD220', 'MD-220'],
     fighter: ['A10', 'MG37'],
     narrowbody: ['B73'],
-    narrowbody_tailengine: ['BA11'],
+    bac111: ['BA11', 'BAC111', 'BAC-111'],
     sevenfiveseven: ['B75'],
     fourengine: ['B74'],
     threeengine: ['L101'],
     singleprop: ['TBM7'],
-    businessjet: ['CL60'],
+    cl600: ['CL60'],
 };
 
 const iconFiles = {
     mig21: 'icons/mig21.svg',
     falcon20: 'icons/falcon20.svg?v=2',
     falcon50: 'icons/falcon50.svg?v=2',
-    md220: 'icons/md220.svg?v=2',
+    md220: 'icons/md220.svg?v=3',
     fighter: 'icons/a10.svg?v=2',
     narrowbody: 'icons/narrowbody.svg',
-    narrowbody_tailengine: 'icons/narrowbody.svg',
+    bac111: 'icons/bac111.svg',
     threeengine: 'icons/threeengine.svg',
     singleprop: 'icons/singleprop.svg',
-    businessjet: 'icons/narrowbody.svg',
+    cl600: 'icons/cl600.svg',
     fourengine: 'icons/fourengine.svg',
     sevenfiveseven: 'icons/sevenfiveseven.svg'
 };
