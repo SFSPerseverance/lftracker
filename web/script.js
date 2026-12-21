@@ -48,6 +48,7 @@ let snapshotPending = false;
 let snapshotTimer;
 
 const aircraftIcons = {
+    overture: ['OVERTURE', 'BOOM OVERTURE'],
     mig21: ['MG21', 'MIG21', 'MIG-21'],
     falcon20: ['FA20', 'FA2F'],
     falcon50: ['FA50'],
@@ -63,6 +64,7 @@ const aircraftIcons = {
 };
 
 const iconFiles = {
+    overture: 'icons/overture.svg',
     mig21: 'icons/mig21.svg',
     falcon20: 'icons/falcon20.svg?v=2',
     falcon50: 'icons/falcon50.svg?v=2',
@@ -838,7 +840,10 @@ function upsertSVGPlane(aircraft) {
         aircraftMarkers.set(id, entry);
         updateTrailEndpoint(entry);
 
-        const category = getAircraftCategory(aircraft.icao || getGameAircraft(aircraft)?.icao);
+        const iconModel = getGameAircraft(aircraft);
+        const category = iconModel?.key === 'Overture'
+            ? 'overture'
+            : getAircraftCategory(aircraft.icao || iconModel?.icao || aircraft.aircraft_type);
         getCachedAircraftIcon(getAircraftIcon(category)).then(pathData => {
             if (!pathData?.d) return;
             icon.setAttribute('d', pathData.d);
