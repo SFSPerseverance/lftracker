@@ -53,7 +53,9 @@ const aircraftIcons = {
     falcon20: ['FA20', 'FA2F'],
     falcon50: ['FA50'],
     md220: ['MD19', 'MD220', 'MD-220'],
-    fighter: ['A10', 'MG37'],
+    fighter: ['A10', 'A-10'],
+    mig37: ['MG37', 'MIG37', 'MIG-37'],
+    saturnv: ['SATURNV', 'SATURN V', 'SATURN-V'],
     narrowbody: ['B73'],
     bac111: ['BA11', 'BAC111', 'BAC-111'],
     sevenfiveseven: ['B75'],
@@ -66,17 +68,19 @@ const aircraftIcons = {
 const iconFiles = {
     overture: 'icons/overture.svg',
     mig21: 'icons/mig21.svg',
-    falcon20: 'icons/falcon20.svg?v=2',
-    falcon50: 'icons/falcon50.svg?v=2',
+    falcon20: 'icons/falcon20.svg?v=3',
+    falcon50: 'icons/falcon50.svg?v=3',
     md220: 'icons/md220.svg?v=3',
-    fighter: 'icons/a10.svg?v=2',
-    narrowbody: 'icons/narrowbody.svg',
+    fighter: 'icons/a10.svg?v=3',
+    mig37: 'icons/mig37.svg',
+    saturnv: 'icons/saturnv.svg',
+    narrowbody: 'icons/narrowbody.svg?v=2',
     bac111: 'icons/bac111.svg',
-    threeengine: 'icons/threeengine.svg',
-    singleprop: 'icons/singleprop.svg',
-    cl600: 'icons/cl600.svg',
-    fourengine: 'icons/fourengine.svg',
-    sevenfiveseven: 'icons/sevenfiveseven.svg'
+    threeengine: 'icons/threeengine.svg?v=2',
+    singleprop: 'icons/singleprop.svg?v=2',
+    cl600: 'icons/cl600.svg?v=2',
+    fourengine: 'icons/fourengine.svg?v=2',
+    sevenfiveseven: 'icons/sevenfiveseven.svg?v=2'
 };
 
 function getAircraftIcon(category) {
@@ -841,9 +845,10 @@ function upsertSVGPlane(aircraft) {
         updateTrailEndpoint(entry);
 
         const iconModel = getGameAircraft(aircraft);
-        const category = iconModel?.key === 'Overture'
-            ? 'overture'
-            : getAircraftCategory(aircraft.icao || iconModel?.icao || aircraft.aircraft_type);
+        const reportedCategory = getAircraftCategory(aircraft.icao || iconModel?.icao);
+        const category = reportedCategory === 'default'
+            ? getAircraftCategory(iconModel?.key || aircraft.aircraft_type)
+            : reportedCategory;
         getCachedAircraftIcon(getAircraftIcon(category)).then(pathData => {
             if (!pathData?.d) return;
             icon.setAttribute('d', pathData.d);
