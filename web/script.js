@@ -75,7 +75,7 @@ const iconFiles = {
     fighter: 'icons/a10.svg?v=3',
     mig37: 'icons/mig37.svg',
     saturnv: 'icons/saturnv.svg',
-    santa: 'icons/santa.svg?v=3',
+    santa: 'icons/santa.svg?v=4',
     narrowbody: 'icons/narrowbody.svg?v=2',
     bac111: 'icons/bac111.svg',
     threeengine: 'icons/threeengine.svg?v=2',
@@ -798,7 +798,7 @@ function upsertSVGPlane(aircraft) {
         const icon = document.createElementNS(svgNS, 'path');
         icon.setAttribute('fill', 'rgb(255, 170, 0)');
         icon.setAttribute('stroke', '#000');
-        icon.setAttribute('stroke-width', '12');
+        icon.setAttribute('stroke-width', id === santaFlightId ? '4' : '12');
         icon.setAttribute('d', 'M256 20 L390 440 L256 352 L122 440 Z');
         iconGroup.append(icon);
 
@@ -905,7 +905,8 @@ function aircraftRenderLoop(now) {
             updateTrailEndpoint(entry);
         }
         entry.g.setAttribute('transform', `translate(${entry.state.x}, ${entry.state.z}) scale(${markerScale})`);
-        entry.iconGroup.setAttribute('transform', `rotate(${-entry.state.heading}) scale(0.0625) translate(-256, -256)`);
+        const iconScale = entry.raw.id === santaFlightId ? 0.083 : 0.0625;
+        entry.iconGroup.setAttribute('transform', `rotate(${-entry.state.heading}) scale(${iconScale}) translate(-256, -256)`);
     }
 
 }
