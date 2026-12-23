@@ -947,11 +947,13 @@ async function loadAircraftSnapshot() {
     }
 }
 
+const santaFlightAltitude = 12000 * 0.3048;
+
 function initializeAircraftTracking() {
     const santa = addOrUpdateAircraftInStore({
         ...santaMotionAt(Date.now()), id: santaFlightId, callsign: 'SANTA',
         icao: 'SNTA', aircraft_type: 'SantaSleigh', pilotName: 'Santa Claus',
-        altitude: 12000 * 0.3048, speed: santaSpeedKnots
+        altitude: santaFlightAltitude, speed: santaSpeedKnots
     });
     upsertSVGPlane(santa);
     refreshAircraftDirectory();
@@ -1109,17 +1111,13 @@ if (typeof showAircraftDetails !== 'function') {
 initializeMap();
 
 function drawSantaRoute() {
-    const route = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-    const points = [...santaWaypoints, santaWaypoints[0]].map(([x, z]) => {
+    const points = santaWaypoints.map(([x, z]) => {
         const { sx, sy } = gameWorldToSvg(x, z);
-        return sx + ',' + sy;
+        return { x: sx, z: sy, altitude: santaFlightAltitude };
     });
-    route.setAttribute('points', points.join(' '));
-    route.setAttribute('fill', 'none');
-    route.setAttribute('stroke', '#ffaa00');
-    route.setAttribute('stroke-width', '1.5');
-    route.setAttribute('stroke-dasharray', '5 4');
-    route.setAttribute('stroke-linejoin', 'round');
-    route.setAttribute('vector-effect', 'non-scaling-stroke');
+    const route = document.createDocumentFragment();
+    points.forEach((point, index) => {
+        route.append(createTrailSegment(point, points[(index + 1) % points.length]));
+    });
     flightTrailLayer.prepend(route);
 }
