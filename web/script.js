@@ -75,7 +75,7 @@ const iconFiles = {
     fighter: 'icons/a10.svg?v=3',
     mig37: 'icons/mig37.svg',
     saturnv: 'icons/saturnv.svg',
-    santa: 'icons/santa.svg',
+    santa: 'icons/santa.svg?v=2',
     narrowbody: 'icons/narrowbody.svg?v=2',
     bac111: 'icons/bac111.svg',
     threeengine: 'icons/threeengine.svg?v=2',
