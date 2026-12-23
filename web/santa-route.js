@@ -32,7 +32,8 @@ const santaWaypoints = [
     [11509.7978515625, 4000.10693359375], // Waypoint_32
 ];
 const santaFlightId = 'website-santa';
-const santaRouteSpeed = 108; // Map units per second, matching SantaScript.
+const santaSpeedKnots = 350;
+const santaRouteSpeed = santaSpeedKnots * (1852 / 3600) / 1.6; // Studs per second.
 let santaRouteLength = 0;
 const santaLegs = santaWaypoints.map(([x, z], index) => {
     const [nextX, nextZ] = santaWaypoints[(index + 1) % santaWaypoints.length];

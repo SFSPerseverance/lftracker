@@ -75,7 +75,7 @@ const iconFiles = {
     fighter: 'icons/a10.svg?v=3',
     mig37: 'icons/mig37.svg',
     saturnv: 'icons/saturnv.svg',
-    santa: 'icons/santa.svg?v=2',
+    santa: 'icons/santa.svg?v=3',
     narrowbody: 'icons/narrowbody.svg?v=2',
     bac111: 'icons/bac111.svg',
     threeengine: 'icons/threeengine.svg?v=2',
@@ -949,7 +949,7 @@ function initializeAircraftTracking() {
     const santa = addOrUpdateAircraftInStore({
         ...santaMotionAt(Date.now()), id: santaFlightId, callsign: 'SANTA',
         icao: 'SNTA', aircraft_type: 'SantaSleigh', pilotName: 'Santa Claus',
-        altitude: 12000 * 0.3048, speed: santaRouteSpeed * METRES_PER_TRACKER_UNIT / 0.514444
+        altitude: 12000 * 0.3048, speed: santaSpeedKnots
     });
     upsertSVGPlane(santa);
     refreshAircraftDirectory();

@@ -171,6 +171,7 @@ function formatFlightPosition(aircraft) {
 }
 
 function flightLiveryLabel(aircraft, model) {
+  if (aircraft.id === santaFlightId) return 'Nine Reindeers';
   const record = getGameLiveryRecord(aircraft, model);
   if (record) return uploadLiveryLabel(record);
   return getGameOperator(aircraft, model) || '';
