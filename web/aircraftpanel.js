@@ -193,7 +193,7 @@ window.refreshFlightTelemetry = function (aircraft) {
   panel.querySelector('#aircraft-type').textContent = icao ? typeName + ' · ' + icao : typeName;
   panel.querySelector('#aircraft-airline').textContent = getGameOperator(aircraft, model);
   const rows = [
-    ['Server ID', getAircraftServerId(aircraft).slice(-6) || 'Unknown'],
+    ['Server ID', aircraft.id === santaFlightId ? 'Website simulation' : (getAircraftServerId(aircraft).slice(-6) || 'Unknown')],
     ['Livery', livery],
     ['Altitude', altitude],
     ['Speed', speed],
@@ -309,10 +309,14 @@ window.showAircraftDetails = async function (aircraft) {
   const gallery = panel.querySelector('#aircraft-photo-gallery');
   gallery.replaceChildren();
   gallery.hidden = true;
-  pilotEl.textContent = aircraft.pilot ? 'Pilot ' + aircraft.pilot : 'Unknown pilot';
+  pilotEl.textContent = aircraft.pilotName || (aircraft.pilot ? 'Pilot ' + aircraft.pilot : 'Unknown pilot');
   imageContainer.textContent = 'Loading image…';
   refreshFlightTelemetry(aircraft);
   panel.classList.add('open');
+  if (aircraft.id === santaFlightId) {
+    imageContainer.textContent = '';
+    return;
+  }
 
   await Promise.all([
     (async () => {

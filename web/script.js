@@ -891,8 +891,19 @@ function aircraftRenderLoop(now) {
 
     const markerScale = curVB.w / svgEl.clientWidth;
     for (const entry of aircraftMarkers.values()) {
-        advanceAircraft(entry, now);
-        updateTrailEndpoint(entry);
+        if (entry.raw.id === santaFlightId) {
+            const motion = santaMotionAt(Date.now());
+            const { sx, sy } = gameWorldToSvg(motion.worldX, motion.worldZ);
+            Object.assign(entry.raw, motion);
+            Object.assign(entry.state, { x: sx, z: sy, heading: motion.heading });
+            if (window.selectedAircraft === entry.raw && now >= (entry.nextPanelRefresh || 0)) {
+                window.refreshFlightTelemetry?.(entry.raw);
+                entry.nextPanelRefresh = now + 1000;
+            }
+        } else {
+            advanceAircraft(entry, now);
+            updateTrailEndpoint(entry);
+        }
         entry.g.setAttribute('transform', `translate(${entry.state.x}, ${entry.state.z}) scale(${markerScale})`);
         entry.iconGroup.setAttribute('transform', `rotate(${-entry.state.heading}) scale(0.0625) translate(-256, -256)`);
     }
@@ -935,6 +946,13 @@ async function loadAircraftSnapshot() {
 }
 
 function initializeAircraftTracking() {
+    const santa = addOrUpdateAircraftInStore({
+        ...santaMotionAt(Date.now()), id: santaFlightId, callsign: 'SANTA',
+        icao: 'SNTA', aircraft_type: 'SantaSleigh', pilotName: 'Santa Claus',
+        altitude: 12000 * 0.3048, speed: santaRouteSpeed * METRES_PER_TRACKER_UNIT / 0.514444
+    });
+    upsertSVGPlane(santa);
+    refreshAircraftDirectory();
     connectWS();
     loadAircraftSnapshot();
     snapshotTimer = setInterval(loadAircraftSnapshot, 5000);
@@ -1000,6 +1018,8 @@ function handleWSMessage(msg) {
             if (!Array.isArray(msg.aircraft)) break;
             const snapshotIds = msg.type === 'initial_data' ? new Set() : null;
             for (const aircraft of msg.aircraft) {
+                if (aircraft?.id === santaFlightId || String(aircraft?.icao || '').toUpperCase() === 'SNTA' ||
+                    /santa['’]?[s]?\s*sleigh/i.test(String(aircraft?.aircraft_type || aircraft?.airframe || ''))) continue;
                 const stored = addOrUpdateAircraftInStore(aircraft);
                 if (!stored) continue;
                 snapshotIds?.add(stored.id);
@@ -1033,6 +1053,7 @@ function cancelAircraftRemoval(id) {
 
 function queueAircraftRemoval(id) {
     const key = String(id);
+    if (key === santaFlightId) return;
     if (pendingAircraftRemovals.has(key) || !window.aircraftMap.has(key)) return;
     pendingAircraftRemovals.set(key, setTimeout(() => {
         pendingAircraftRemovals.delete(key);
