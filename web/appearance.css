@@ -132,10 +132,7 @@ body[data-appearance="terrain"] {
     color: var(--ink);
 }
 
-#aircraft-image-container .aircraft-photo-upload {
-    position: absolute;
-    top: 8px;
-    right: 8px;
+.aircraft-photo-upload {
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -147,9 +144,8 @@ body[data-appearance="terrain"] {
     text-decoration: none;
 }
 
-#aircraft-image-container .aircraft-photo-upload:only-child { position: static; }
-#aircraft-image-container .aircraft-photo-upload:active { border-style: inset; }
-#aircraft-image-container .aircraft-photo-upload:focus-visible { outline: 1px dotted #006; outline-offset: 2px; }
+.aircraft-photo-upload:active { border-style: inset; }
+.aircraft-photo-upload:focus-visible { outline: 1px dotted #006; outline-offset: 2px; }
 
 .airport-marker {
     cursor: pointer;
@@ -802,6 +798,13 @@ body {
     min-height: 32px;
 }
 #aircraft-photo-gallery button[aria-pressed="true"] { font-weight: bold; }
+#aircraft-photo-gallery .aircraft-photo-upload {
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
+}
 
 .map-frame #map-container {
     outline: 1px solid #006;

@@ -409,6 +409,9 @@ function matchesAircraftFilters(entry) {
 }
 
 function refreshAircraftDirectory() {
+    const total = document.getElementById('aircraft-total');
+    const countLabel = '(' + aircraftMarkers.size + ' aircraft)';
+    if (total.textContent !== countLabel) total.textContent = countLabel;
     const types = new Set();
     const airlines = new Set();
     const entries = [];

@@ -264,8 +264,7 @@ function showAircraftPhotos(photos, aircraft, imageContainer, gallery, alt, uplo
     image.addEventListener('load', () => applyPhotoDither(image, 640, 0.4), { once: true });
     image.onerror = () => {
       if (window.selectedAircraft === aircraft && image.parentElement === imageContainer) {
-        if (uploadLink) imageContainer.replaceChildren(uploadLink);
-        else imageContainer.textContent = 'Image failed to load';
+        imageContainer.textContent = 'Image failed to load';
       }
     };
     imageContainer.append(image);
@@ -276,7 +275,6 @@ function showAircraftPhotos(photos, aircraft, imageContainer, gallery, alt, uplo
       if (selected.page) credit.href = selected.page;
       imageContainer.append(credit);
     }
-    if (uploadLink && index === photos.length - 1) imageContainer.append(uploadLink);
     [...gallery.querySelectorAll('button')].forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
   };
 
@@ -289,6 +287,12 @@ function showAircraftPhotos(photos, aircraft, imageContainer, gallery, alt, uplo
     button.addEventListener('click', () => display(index));
     gallery.append(button);
   });
+  if (uploadLink) {
+    uploadLink.querySelector('span').remove();
+    uploadLink.setAttribute('aria-label', 'Upload a photo');
+    uploadLink.title = 'Upload a photo';
+    gallery.append(uploadLink);
+  }
   gallery.hidden = !gallery.childElementCount;
   display(0);
 }

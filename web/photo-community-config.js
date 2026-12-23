@@ -19,10 +19,3 @@ const photoCatalogReady = fetch(new URL('/api/catalog', PHOTO_COMMUNITY_ORIGIN),
     applyAircraftFilters();
 }).catch(() => { /* The bundled game catalog is available while the photo library is offline. */ });
 
-if (PHOTO_COMMUNITY_ORIGIN) {
-    const entry = document.getElementById('photo-library-entry');
-    if (entry) {
-        entry.querySelector('a').href = PHOTO_COMMUNITY_ORIGIN;
-        entry.hidden = false;
-    }
-}
