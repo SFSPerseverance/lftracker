@@ -193,7 +193,7 @@ window.refreshFlightTelemetry = function (aircraft) {
   panel.querySelector('#aircraft-type').textContent = icao ? typeName + ' · ' + icao : typeName;
   panel.querySelector('#aircraft-airline').textContent = getGameOperator(aircraft, model);
   const rows = [
-    ['Server ID', aircraft.id === santaFlightId ? 'Website simulation' : (getAircraftServerId(aircraft).slice(-6) || 'Unknown')],
+    ['Server ID', aircraft.id === santaFlightId ? 'N/A' : (getAircraftServerId(aircraft).slice(-6) || 'Unknown')],
     ['Livery', livery],
     ['Altitude', altitude],
     ['Speed', speed],
