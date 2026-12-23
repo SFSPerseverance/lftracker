@@ -116,7 +116,6 @@ function initializeMap() {
     const { x, y, width, height } = svgEl.viewBox.baseVal;
     origVB = { x, y, w: width, h: height };
     installAirportMarkers();
-    drawSantaRoute();
     onResize();
     enableMapNavigation();
     enableMapButtons();
@@ -318,6 +317,19 @@ function gameWorldToSvg(x, z) {
         sx: origVB.x + origVB.w * (0.5 - (x - 8119.078) / mapSpan),
         sy: origVB.y + origVB.h * (0.5 - (z + 1485.646) / mapSpan)
     };
+}
+
+function drawSantaRoute(entry) {
+    const points = santaRoutePoints.map(([x, z]) => {
+        const { sx, sy } = gameWorldToSvg(x, z);
+        return { x: sx, z: sy, altitude: santaFlightAltitude };
+    });
+    const route = document.createDocumentFragment();
+    points.forEach((point, index) => {
+        route.append(createTrailSegment(point, points[(index + 1) % points.length]));
+    });
+    entry.history.replaceChildren(route);
+    entry.liveTrail.setAttribute('display', 'none');
 }
 
 function installAirportMarkers() {
@@ -956,6 +968,7 @@ function initializeAircraftTracking() {
         altitude: santaFlightAltitude, speed: santaSpeedKnots
     });
     upsertSVGPlane(santa);
+    drawSantaRoute(aircraftMarkers.get(santaFlightId));
     refreshAircraftDirectory();
     connectWS();
     loadAircraftSnapshot();
@@ -1109,15 +1122,3 @@ if (typeof showAircraftDetails !== 'function') {
 }
 
 initializeMap();
-
-function drawSantaRoute() {
-    const points = santaWaypoints.map(([x, z]) => {
-        const { sx, sy } = gameWorldToSvg(x, z);
-        return { x: sx, z: sy, altitude: santaFlightAltitude };
-    });
-    const route = document.createDocumentFragment();
-    points.forEach((point, index) => {
-        route.append(createTrailSegment(point, points[(index + 1) % points.length]));
-    });
-    flightTrailLayer.prepend(route);
-}

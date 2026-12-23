@@ -34,9 +34,29 @@ const santaWaypoints = [
 const santaFlightId = 'website-santa';
 const santaSpeedKnots = 350;
 const santaRouteSpeed = santaSpeedKnots * (1852 / 3600) / 1.6; // Studs per second.
-let santaRouteLength = 0;
-const santaLegs = santaWaypoints.map(([x, z], index) => {
+const santaRoutePoints = santaWaypoints.flatMap(([x, z], index) => {
+    const [prevX, prevZ] = santaWaypoints[(index + santaWaypoints.length - 1) % santaWaypoints.length];
     const [nextX, nextZ] = santaWaypoints[(index + 1) % santaWaypoints.length];
+    const incoming = Math.hypot(prevX - x, prevZ - z);
+    const outgoing = Math.hypot(nextX - x, nextZ - z);
+    const inset = Math.min(1200, incoming / 4, outgoing / 4);
+    if (!inset) return [[x, z]];
+
+    const startX = (prevX - x) * inset / incoming;
+    const startZ = (prevZ - z) * inset / incoming;
+    const endX = (nextX - x) * inset / outgoing;
+    const endZ = (nextZ - z) * inset / outgoing;
+    // Sample a quadratic bend, then measure its segments for constant-speed movement.
+    return Array.from({ length: 17 }, (_, step) => {
+        const t = step / 16;
+        const a = (1 - t) ** 2;
+        const b = t ** 2;
+        return [x + startX * a + endX * b, z + startZ * a + endZ * b];
+    });
+});
+let santaRouteLength = 0;
+const santaLegs = santaRoutePoints.map(([x, z], index) => {
+    const [nextX, nextZ] = santaRoutePoints[(index + 1) % santaRoutePoints.length];
     const dx = nextX - x;
     const dz = nextZ - z;
     const start = santaRouteLength;
