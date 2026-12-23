@@ -116,6 +116,7 @@ function initializeMap() {
     const { x, y, width, height } = svgEl.viewBox.baseVal;
     origVB = { x, y, w: width, h: height };
     installAirportMarkers();
+    drawSantaRoute();
     onResize();
     enableMapNavigation();
     enableMapButtons();
@@ -1106,3 +1107,19 @@ if (typeof showAircraftDetails !== 'function') {
 }
 
 initializeMap();
+
+function drawSantaRoute() {
+    const route = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    const points = [...santaWaypoints, santaWaypoints[0]].map(([x, z]) => {
+        const { sx, sy } = gameWorldToSvg(x, z);
+        return sx + ',' + sy;
+    });
+    route.setAttribute('points', points.join(' '));
+    route.setAttribute('fill', 'none');
+    route.setAttribute('stroke', '#ffaa00');
+    route.setAttribute('stroke-width', '1.5');
+    route.setAttribute('stroke-dasharray', '5 4');
+    route.setAttribute('stroke-linejoin', 'round');
+    route.setAttribute('vector-effect', 'non-scaling-stroke');
+    flightTrailLayer.prepend(route);
+}
